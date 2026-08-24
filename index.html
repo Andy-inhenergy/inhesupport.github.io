@@ -1,0 +1,4965 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>INHE INCEPTION</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%232563eb' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cline x1='12' y1='3' x2='12' y2='6.5'/%3E%3Ccircle cx='12' cy='3' r='0.7' fill='%232563eb' stroke='none'/%3E%3Cpath d='M7 7h10l-5 13z'/%3E%3Cellipse cx='12' cy='7' rx='5' ry='1.3'/%3E%3C/svg%3E">
+<script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"></script>
+<script src="https://cdn.plot.ly/plotly-2.32.0.min.js"></script>
+<style>
+  :root {
+    --bg: #f1f5f9;
+    --card: #ffffff;
+    --border: #e2e8f0;
+    --text: #0f172a;
+    --text-muted: #64748b;
+    --accent: #2563eb;
+    --accent-dark: #1d4ed8;
+    --accent-light: #eff6ff;
+    --danger: #dc2626;
+    --danger-light: #fef2f2;
+    --success: #16a34a;
+    --success-light: #f0fdf4;
+    --warn: #d97706;
+    --mono: 'Consolas', 'SF Mono', 'Cascadia Code', 'Menlo', monospace;
+    --radius: 10px;
+    --shadow: 0 1px 3px rgba(15, 23, 42, .08), 0 1px 2px rgba(15, 23, 42, .04);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+    background: var(--bg); color: var(--text); line-height: 1.5; padding-bottom: 60px;
+  }
+  header {
+    background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 100%);
+    color: #fff; padding: 22px 28px;
+  }
+  .brand { display: flex; align-items: center; gap: 12px; }
+  .brand-icon { width: 34px; height: 34px; flex-shrink: 0; }
+  .brand h1 { font-size: 22px; font-weight: 700; letter-spacing: 2px; }
+  header p.sub { font-size: 13px; opacity: .75; margin-top: 4px; }
+  .container { max-width: 1280px; margin: 0 auto; padding: 0 20px; }
+
+  /* Toolbar */
+  .toolbar {
+    background: var(--card); border: 1px solid var(--border); border-radius: var(--radius);
+    box-shadow: var(--shadow); padding: 14px 18px; margin-top: -18px; position: relative; z-index: 5;
+    display: flex; flex-wrap: wrap; gap: 12px; align-items: center;
+  }
+  .toolbar .group { display: flex; align-items: center; gap: 8px; }
+  .toolbar .spacer { flex: 1; }
+  .toolbar label { font-size: 13px; color: var(--text-muted); }
+  .btn {
+    display: inline-flex; align-items: center; gap: 6px; font-family: inherit; font-size: 13px; font-weight: 600;
+    padding: 7px 13px; border-radius: 7px; border: 1px solid var(--border); background: #fff; color: var(--text);
+    cursor: pointer; transition: background .12s, border-color .12s; white-space: nowrap;
+  }
+  .btn:hover { background: #f8fafc; border-color: #cbd5e1; }
+  .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .btn.primary:hover { background: var(--accent-dark); }
+  .btn:disabled { opacity: .45; cursor: not-allowed; }
+
+  .tabs { display: flex; gap: 6px; margin: 20px 0 16px; border-bottom: 2px solid var(--border); }
+  .tab {
+    font-family: inherit; font-size: 14px; font-weight: 600; padding: 10px 20px; border: none; background: none;
+    color: var(--text-muted); cursor: pointer; border-bottom: 3px solid transparent; margin-bottom: -2px;
+    display: inline-flex; align-items: center; gap: 7px;
+  }
+  .tab svg { width: 16px; height: 16px; flex-shrink: 0; }
+  .tab.active { color: var(--accent); border-bottom-color: var(--accent); }
+  .panel { display: none; }
+  .panel.active { display: block; }
+
+  .btn svg { width: 16px; height: 16px; flex-shrink: 0; }
+
+  /* 搜索框 */
+  .search-box { position: relative; display: inline-flex; align-items: center; }
+  .search-box .search-icon { position: absolute; left: 10px; width: 16px; height: 16px; color: var(--text-muted); pointer-events: none; z-index: 1; }
+  .search-box input[type="text"] { padding-left: 34px; }
+
+  /* 故障定义下拉菜单 */
+  .menu-wrap { position: relative; }
+  .caret { font-size: 10px; margin-left: 2px; }
+  .dropdown {
+    position: absolute; top: 100%; left: 0; margin-top: 4px;
+    background: #fff; border: 1px solid var(--border); border-radius: 8px;
+    box-shadow: var(--shadow); min-width: 168px; z-index: 100; padding: 4px;
+  }
+  .menu-item {
+    display: block; width: 100%; text-align: left;
+    font-family: inherit; font-size: 13px; padding: 8px 12px;
+    border: none; background: none; cursor: pointer; border-radius: 6px; color: var(--text);
+  }
+  .menu-item:hover { background: #f1f5f9; }
+
+  .card {
+    background: var(--card); border: 1px solid var(--border); border-radius: var(--radius);
+    box-shadow: var(--shadow); padding: 16px 18px; margin-bottom: 14px;
+  }
+  .card h3 { font-size: 14px; margin-bottom: 10px; }
+  .card-head { display: flex; align-items: center; justify-content: space-between; cursor: pointer; user-select: none; margin-bottom: 0; }
+  .card-head .chev { color: var(--text-muted); transition: transform .15s; font-size: 12px; }
+  .card-head.open .chev { transform: rotate(180deg); }
+  .card-body.hidden { display: none; }
+  .banner {
+    background: var(--accent-light); border: 1px solid #bfdbfe; border-radius: var(--radius);
+    padding: 12px 16px; font-size: 13px; color: #1e3a8a; margin-bottom: 16px;
+  }
+  .banner.warn { background: #fffbeb; border-color: #fde68a; color: #92400e; }
+  .banner.success { background: var(--success-light); border-color: #bbf7d0; color: #166534; }
+  .banner code { font-family: var(--mono); background: #fff; border: 1px solid #bfdbfe; border-radius: 5px; padding: 1px 6px; font-size: 12px; }
+
+  select, input[type="text"], input[type="file"] {
+    font-family: inherit; font-size: 14px; padding: 7px 10px; border: 1px solid var(--border); border-radius: 7px; background: #fff; color: var(--text);
+  }
+  select:focus, input:focus { outline: 2px solid var(--accent-light); border-color: var(--accent); }
+
+  /* Drop zone */
+  .dropzone {
+    border: 2px dashed #cbd5e1; border-radius: var(--radius); padding: 40px; text-align: center; cursor: pointer;
+    color: var(--text-muted); transition: border-color .15s, background .15s; margin-bottom: 16px;
+  }
+  .dropzone:hover, .dropzone.dragover { border-color: var(--accent); background: var(--accent-light); }
+  .dropzone .big { font-size: 16px; font-weight: 600; color: var(--text); margin-bottom: 4px; }
+
+  /* Table preview */
+  .table-wrap { overflow: auto; max-height: 420px; border: 1px solid var(--border); border-radius: 8px; }
+  table.preview { border-collapse: separate; border-spacing: 0; font-size: 12px; white-space: nowrap; }
+  table.preview th, table.preview td { padding: 5px 10px; border-bottom: 1px solid var(--border); border-right: 1px solid var(--border); }
+  table.preview th {
+    background: #f8fafc; position: sticky; top: 0; z-index: 2; font-weight: 700; text-align: left;
+  }
+  table.preview th.col-time {
+    background: #dbeafe; color: #1e40af;
+    position: sticky; left: 0; z-index: 3; box-shadow: 2px 0 0 0 var(--border);
+  }
+  table.preview th.col-byte { background: #fef3c7; color: #92400e; }
+  table.preview td.col-time {
+    position: sticky; left: 0; z-index: 1; background: #fff; box-shadow: 2px 0 0 0 var(--border);
+  }
+  table.preview tr:nth-child(even) td { background: #fafafa; }
+  table.preview tr:nth-child(even) td.col-time { background: #fafafa; }
+
+  .tag { font-size: 11px; border-radius: 5px; padding: 1px 7px; border: 1px solid; white-space: nowrap; }
+  .tag.time { background: #dbeafe; border-color: #93c5fd; color: #1e40af; }
+  .tag.byte { background: #fef3c7; border-color: #fcd34d; color: #92400e; }
+  .tag.param { background: #e2e8f0; border-color: #cbd5e1; color: #475569; }
+
+  /* Param checklist */
+  .param-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 6px; max-height: 320px; overflow: auto; }
+  .param-item { display: flex; align-items: center; gap: 8px; font-size: 13px; padding: 4px 8px; border-radius: 6px; cursor: pointer; }
+  .param-item:hover { background: #f8fafc; }
+  .param-item input { cursor: pointer; }
+  .param-item .param-name { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .param-item .param-axis { font-size: 12px; padding: 2px 4px; cursor: pointer; flex-shrink: 0; }
+
+  .plot-wrap { width: 100%; min-height: 460px; }
+  #wave-plot-card { position: relative; }
+  .stats-panel {
+    position: absolute; left: 12px; top: 92px; z-index: 20;
+    background: rgba(255,255,255,.97); border: 1px solid var(--border); border-radius: 8px;
+    box-shadow: var(--shadow); padding: 10px 12px; font-size: 12px;
+    min-width: 190px; max-width: 260px;
+  }
+  .stats-panel .stats-head { display: flex; align-items: center; gap: 12px; margin-bottom: 7px; }
+  .stats-panel .stats-title { font-weight: 700; font-size: 12px; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .stats-panel .stats-close { border: none; background: none; cursor: pointer; color: var(--text-muted); font-size: 16px; line-height: 1; padding: 2px 5px; border-radius: 4px; }
+  .stats-panel .stats-close:hover { color: var(--text); background: #f1f5f9; }
+  .stats-table { border-collapse: collapse; width: 100%; }
+  .stats-table td { padding: 2px 8px 2px 0; }
+  .stats-table tr:first-child td { padding-top: 0; }
+  .stats-table tr:last-child td { padding-bottom: 0; }
+  .stats-table td:first-child { color: var(--text-muted); white-space: nowrap; }
+  .stats-table td:last-child { text-align: right; font-family: var(--mono); font-size: 12px; font-weight: 600; white-space: nowrap; }
+  .plot-empty { display: flex; align-items: center; justify-content: center; height: 300px; color: var(--text-muted); font-size: 14px; }
+
+  /* Fault summary table */
+  table.summary { border-collapse: collapse; font-size: 12px; width: 100%; }
+  table.summary th, table.summary td { padding: 6px 10px; border: 1px solid var(--border); text-align: left; }
+  table.summary th { background: #f8fafc; }
+  .bit-name-input { width: 100%; font-family: inherit; font-size: 12px; padding: 3px 6px; border: 1px solid transparent; border-radius: 5px; background: #f8fafc; }
+  .bit-name-input:hover { border-color: var(--border); }
+  .bit-name-input:focus { border-color: var(--accent); outline: none; background: #fff; }
+
+  footer { text-align: center; color: var(--text-muted); font-size: 12px; margin-top: 30px; }
+  .hidden { display: none !important; }
+  .muted { color: var(--text-muted); font-size: 12px; }
+  .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  .kbd { font-family: var(--mono); background: #f1f5f9; border: 1px solid var(--border); border-radius: 4px; padding: 0 5px; font-size: 11px; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="container">
+    <div class="brand">
+      <svg class="brand-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="3" x2="12" y2="6.5"/><circle cx="12" cy="3" r="0.7" fill="currentColor" stroke="none"/><path d="M7 7h10l-5 13z"/><ellipse cx="12" cy="7" rx="5" ry="1.3"/></svg>
+      <h1>INHE INCEPTION</h1>
+    </div>
+    <p class="sub">逆变器运行报表分析 · 波形绘制 · 故障字解析 · 支持 xlsx / csv</p>
+  </div>
+</header>
+
+<div class="container">
+
+  <!-- Toolbar -->
+  <div class="toolbar">
+    <div class="group">
+      <button class="btn primary" id="btn-load"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg> 打开报表</button>
+      <input type="file" id="file-input" accept=".xlsx,.xls,.csv" class="hidden">
+      <div class="menu-wrap">
+        <button class="btn" id="btn-def-menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg> 故障定义 <span class="caret">▾</span></button>
+        <input type="file" id="def-input" accept=".json,application/json" class="hidden">
+        <div class="dropdown hidden" id="def-menu">
+          <button class="menu-item" id="btn-load-def">加载故障定义</button>
+          <button class="menu-item" id="btn-export-def">导出故障定义</button>
+          <button class="menu-item" id="btn-restore-def">恢复默认定义</button>
+        </div>
+      </div>
+    </div>
+    <div class="group">
+      <label for="report-select">报表：</label>
+      <select id="report-select"></select>
+      <button class="btn danger" id="btn-remove-report">移除</button>
+    </div>
+    <div class="spacer"></div>
+    <div class="group" id="report-status">
+      <span class="muted">未加载报表</span>
+    </div>
+  </div>
+
+  <!-- Tabs -->
+  <div class="tabs">
+    <button class="tab active" data-tab="data"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4"><rect x="4" y="7" width="3.5" height="3.5" rx="0.6" fill="currentColor" stroke="none"/><rect x="8.5" y="7" width="3.5" height="3.5" rx="0.6"/><rect x="13" y="7" width="3.5" height="3.5" rx="0.6" fill="currentColor" stroke="none"/><rect x="17.5" y="7" width="3.5" height="3.5" rx="0.6"/><rect x="4" y="13.5" width="3.5" height="3.5" rx="0.6"/><rect x="8.5" y="13.5" width="3.5" height="3.5" rx="0.6" fill="currentColor" stroke="none"/><rect x="13" y="13.5" width="3.5" height="3.5" rx="0.6"/><rect x="17.5" y="13.5" width="3.5" height="3.5" rx="0.6" fill="currentColor" stroke="none"/></svg> 数据</button>
+    <button class="tab" data-tab="wave"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M2 8c2-3 4 3 6 0 2-3 4 3 6 0 2-3 4 3 6 0"/><path d="M2 16c2-3 4 3 6 0 2-3 4 3 6 0 2-3 4 3 6 0"/></svg> 波形</button>
+    <button class="tab" data-tab="fault"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="3" x2="12" y2="6.5"/><circle cx="12" cy="3" r="0.7" fill="currentColor" stroke="none"/><path d="M7 7h10l-5 13z"/><ellipse cx="12" cy="7" rx="5" ry="1.3"/></svg> 状态</button>
+  </div>
+
+  <!-- ============ 数据 tab ============ -->
+  <div class="panel active" id="panel-data">
+    <div class="dropzone" id="dropzone">
+      <div class="big">拖拽 xlsx / csv 文件到此处，或点击选择</div>
+      <div>第一行为表头；自动识别时间列与 Byte 故障字列</div>
+    </div>
+    <div id="data-summary" class="hidden">
+      <div class="banner success" id="data-banner"></div>
+      <div class="card">
+        <h3 class="card-head" data-toggle="col-types-body">
+          <span>列类型识别</span><span class="chev">▾</span>
+        </h3>
+        <div class="card-body hidden" id="col-types-body">
+          <div class="row">
+            <label for="time-col">时间列：</label>
+            <select id="time-col"></select>
+            <span class="muted" id="time-range"></span>
+          </div>
+          <div id="col-tags" style="margin-top:10px;"></div>
+        </div>
+      </div>
+      <div class="card">
+        <h3>数据预览（前 1450 行）</h3>
+        <div class="table-wrap" id="preview-wrap"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ 波形 tab ============ -->
+  <div class="panel" id="panel-wave">
+    <div class="banner" id="wave-banner">请先在上方「数据」中加载报表。</div>
+    <div class="card hidden" id="wave-controls">
+      <h3>选择要绘制的参数</h3>
+      <div class="row" style="margin-bottom:8px;">
+        <div class="search-box">
+          <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.5" y2="16.5"/></svg>
+          <input type="text" id="param-search" placeholder="搜索参数（按名称过滤）..." style="min-width:260px;">
+        </div>
+      </div>
+      <div class="row" style="margin-bottom:8px;">
+        <label for="param-template">参数模板：</label>
+        <select id="param-template"></select>
+        <button class="btn" id="btn-save-template">保存为模板</button>
+        <button class="btn" id="btn-del-template">删除模板</button>
+        <span class="muted" id="template-count"></span>
+      </div>
+      <div class="row" style="margin-bottom:10px;">
+        <button class="btn" id="btn-sel-all">全选</button>
+        <button class="btn" id="btn-sel-none">清空</button>
+        <button class="btn primary" id="btn-plot">绘制波形</button>
+        <button class="btn" id="btn-export-csv">⬇ 导出 CSV</button>
+        <span class="muted" id="plot-points"></span>
+      </div>
+      <div class="row" style="margin-bottom:8px;">
+        <span class="muted" style="font-weight:700;">Y 轴单位：</span>
+        <label class="muted">轴1 <input type="text" id="axis-unit-1" placeholder="轴1单位" style="width:90px;"></label>
+        <label class="muted">轴2 <input type="text" id="axis-unit-2" placeholder="轴2单位" style="width:90px;"></label>
+        <label class="muted">轴3 <input type="text" id="axis-unit-3" placeholder="轴3单位" style="width:90px;"></label>
+        <label class="muted">轴4 <input type="text" id="axis-unit-4" placeholder="轴4单位" style="width:90px;"></label>
+      </div>
+      <div class="param-grid" id="param-list"></div>
+    </div>
+    <div class="card hidden" id="wave-plot-card">
+      <h3>参数波形 <span class="muted">（双击图例查看该曲线统计）</span></h3>
+      <div class="plot-wrap" id="wave-plot"></div>
+      <div class="stats-panel hidden" id="wave-stats">
+        <div class="stats-head">
+          <span class="stats-title" id="stats-title">参数统计</span>
+          <button class="stats-close" id="stats-close" title="关闭">×</button>
+        </div>
+        <table class="stats-table">
+          <tr><td>最大值</td><td id="stats-max"></td></tr>
+          <tr><td>最小值</td><td id="stats-min"></td></tr>
+          <tr><td>平均值</td><td id="stats-mean"></td></tr>
+          <tr><td>中位数</td><td id="stats-median"></td></tr>
+          <tr><td>标准差</td><td id="stats-std"></td></tr>
+          <tr><td>IQR (Q3−Q1)</td><td id="stats-iqr"></td></tr>
+        </table>
+      </div>
+    </div>
+    <div class="card hidden" id="unbalance-card">
+      <h3>三相不平衡度计算 <span class="muted">（参数名需包含 R/U/A · S/V/B · T/W/C）</span></h3>
+      <div class="row" style="margin-bottom:10px;">
+        <label class="muted">R 相 <select id="ub-phase-r"></select></label>
+        <label class="muted">S 相 <select id="ub-phase-s"></select></label>
+        <label class="muted">T 相 <select id="ub-phase-t"></select></label>
+        <button class="btn primary" id="btn-calc-unbalance">计算不平衡度</button>
+        <label class="muted" style="display:inline-flex;align-items:center;gap:4px;"><input type="checkbox" id="chk-ub-maxmin"> 最大最小差率</label>
+        <span class="muted" id="ub-status"></span>
+      </div>
+      <div class="plot-wrap" id="unbalance-plot" style="min-height:320px;"></div>
+    </div>
+    <div class="card hidden" id="corr-card">
+      <h3>相关性分析 <span class="muted">（可选参数与不平衡度一致，Δ 值只能和 Δ 值计算相关性）</span></h3>
+      <div class="row" style="margin-bottom:10px;">
+        <label class="muted">参数 1 <select id="corr-param1"></select></label>
+        <label class="muted">参数 2 <select id="corr-param2"></select></label>
+        <button class="btn primary" id="btn-calc-corr">计算相关性</button>
+        <span class="muted" id="corr-result"></span>
+      </div>
+      <div class="plot-wrap" id="corr-plot" style="min-height:320px;"></div>
+    </div>
+  </div>
+
+  <!-- ============ 故障字 tab ============ -->
+  <div class="panel" id="panel-fault">
+    <div class="banner" id="fault-banner">加载报表后将自动识别含 <code>Byte</code> 字样的故障字列。</div>
+    <div class="card hidden" id="fault-controls">
+      <div class="row" style="margin-bottom:10px;">
+        <label for="def-model-select" id="def-model-label">故障定义型号：</label>
+        <select id="def-model-select"></select>
+        <span class="muted" id="fault-word-info"></span>
+        <label style="margin-left:14px;"><input type="checkbox" id="chk-sys-status"> 系统状态</label>
+        <span class="muted">勾选后事件显示在波形图下方</span>
+      </div>
+    </div>
+    <div class="card hidden" id="fault-summary-card">
+      <h3>故障位概览 <span class="muted" id="fault-summary-hint"></span></h3>
+      <div class="table-wrap" id="fault-summary-wrap"></div>
+    </div>
+    <div class="card hidden" id="fault-plot-card">
+      <h3>故障事件时间轴</h3>
+      <div class="plot-wrap" id="fault-plot" style="min-height:420px;"></div>
+    </div>
+  </div>
+
+  <footer>INHE INCEPTION v1.6 · 报表分析 · 波形绘制 · 故障字解析</footer>
+</div>
+
+<script type="application/json" id="default-def-config">
+{
+  "models": [
+    {
+      "id": "m_mswo58jv_bajd",
+      "name": "示例型号",
+      "words": [
+        [
+          {
+            "name": "零地检测故障",
+            "desc": ""
+          },
+          {
+            "name": "PV 对地绝缘阻抗过低",
+            "desc": ""
+          },
+          {
+            "name": "并网继电器故障",
+            "desc": ""
+          },
+          {
+            "name": "母线电压过高",
+            "desc": ""
+          },
+          {
+            "name": "内部错误",
+            "desc": ""
+          },
+          {
+            "name": "软件版本故障",
+            "desc": ""
+          },
+          {
+            "name": "",
+            "desc": ""
+          },
+          {
+            "name": "",
+            "desc": ""
+          },
+          {
+            "name": "远程关机状态",
+            "desc": ""
+          },
+          {
+            "name": "内部温度过高",
+            "desc": ""
+          },
+          {
+            "name": "",
+            "desc": ""
+          },
+          {
+            "name": "",
+            "desc": ""
+          },
+          {
+            "name": "",
+            "desc": ""
+          },
+          {
+            "name": "",
+            "desc": ""
+          },
+          {
+            "name": "",
+            "desc": ""
+          },
+          {
+            "name": "",
+            "desc": ""
+          }
+        ],
+        [
+          {
+            "name": "自检超时",
+            "desc": ""
+          },
+          {
+            "name": "电池 SOC 过低",
+            "desc": ""
+          },
+          {
+            "name": "电网频率异常",
+            "desc": ""
+          },
+          {
+            "name": "电网丢失",
+            "desc": ""
+          },
+          {
+            "name": "发电机接口过流",
+            "desc": ""
+          },
+          {
+            "name": "电表通讯故障",
+            "desc": ""
+          },
+          {
+            "name": "",
+            "desc": ""
+          },
+          {
+            "name": "",
+            "desc": ""
+          },
+          {
+            "name": "",
+            "desc": ""
+          },
+          {
+            "name": "",
+            "desc": ""
+          },
+          {
+            "name": "",
+            "desc": ""
+          },
+          {
+            "name": "",
+            "desc": ""
+          },
+          {
+            "name": "",
+            "desc": ""
+          },
+          {
+            "name": "",
+            "desc": ""
+          },
+          {
+            "name": "",
+            "desc": ""
+          },
+          {
+            "name": "",
+            "desc": ""
+          }
+        ],
+        [
+          {
+            "name": "锂电池通讯故障",
+            "desc": ""
+          },
+          {
+            "name": "电池温度传感器断开",
+            "desc": ""
+          },
+          {
+            "name": "电池温度超范围",
+            "desc": ""
+          },
+          {
+            "name": "过载",
+            "desc": ""
+          },
+          {
+            "name": "电池亏电需充电",
+            "desc": ""
+          },
+          {
+            "name": "风扇故障",
+            "desc": ""
+          },
+          {
+            "name": "",
+            "desc": ""
+          },
+          {
+            "name": "",
+            "desc": ""
+          },
+          {
+            "name": "",
+            "desc": ""
+          },
+          {
+            "name": "",
+            "desc": ""
+          },
+          {
+            "name": "",
+            "desc": ""
+          },
+          {
+            "name": "",
+            "desc": ""
+          },
+          {
+            "name": "",
+            "desc": ""
+          },
+          {
+            "name": "",
+            "desc": ""
+          },
+          {
+            "name": "",
+            "desc": ""
+          },
+          {
+            "name": "",
+            "desc": ""
+          }
+        ],
+        [
+          {
+            "name": "电网电压超范围",
+            "desc": ""
+          },
+          {
+            "name": "输出电流直流分量高",
+            "desc": ""
+          },
+          {
+            "name": "无市电输入",
+            "desc": ""
+          },
+          {
+            "name": "电网频率超范围",
+            "desc": ""
+          },
+          {
+            "name": "",
+            "desc": ""
+          },
+          {
+            "name": "",
+            "desc": ""
+          },
+          {
+            "name": "",
+            "desc": ""
+          },
+          {
+            "name": "",
+            "desc": ""
+          },
+          {
+            "name": "",
+            "desc": ""
+          },
+          {
+            "name": "",
+            "desc": ""
+          },
+          {
+            "name": "",
+            "desc": ""
+          },
+          {
+            "name": "",
+            "desc": ""
+          },
+          {
+            "name": "",
+            "desc": ""
+          },
+          {
+            "name": "",
+            "desc": ""
+          },
+          {
+            "name": "",
+            "desc": ""
+          },
+          {
+            "name": "",
+            "desc": ""
+          }
+        ],
+        [
+          {
+            "name": "电池正负极接反",
+            "desc": ""
+          },
+          {
+            "name": "电池开路",
+            "desc": ""
+          },
+          {
+            "name": "电池电压高",
+            "desc": ""
+          },
+          {
+            "name": "电池电压低",
+            "desc": ""
+          },
+          {
+            "name": "离网输出电压低",
+            "desc": ""
+          },
+          {
+            "name": "",
+            "desc": ""
+          },
+          {
+            "name": "",
+            "desc": ""
+          },
+          {
+            "name": "",
+            "desc": ""
+          },
+          {
+            "name": "",
+            "desc": ""
+          },
+          {
+            "name": "",
+            "desc": ""
+          },
+          {
+            "name": "",
+            "desc": ""
+          },
+          {
+            "name": "",
+            "desc": ""
+          },
+          {
+            "name": "",
+            "desc": ""
+          },
+          {
+            "name": "",
+            "desc": ""
+          },
+          {
+            "name": "",
+            "desc": ""
+          },
+          {
+            "name": "",
+            "desc": ""
+          }
+        ],
+        [
+          {
+            "name": "锂电池 BMS 报错",
+            "desc": ""
+          },
+          {
+            "name": "NTC 未接",
+            "desc": ""
+          },
+          {
+            "name": "反向功率过高",
+            "desc": ""
+          },
+          {
+            "name": "",
+            "desc": ""
+          },
+          {
+            "name": "",
+            "desc": ""
+          },
+          {
+            "name": "",
+            "desc": ""
+          },
+          {
+            "name": "",
+            "desc": ""
+          },
+          {
+            "name": "",
+            "desc": ""
+          },
+          {
+            "name": "",
+            "desc": ""
+          },
+          {
+            "name": "",
+            "desc": ""
+          },
+          {
+            "name": "",
+            "desc": ""
+          },
+          {
+            "name": "",
+            "desc": ""
+          },
+          {
+            "name": "",
+            "desc": ""
+          },
+          {
+            "name": "",
+            "desc": ""
+          },
+          {
+            "name": "",
+            "desc": ""
+          },
+          {
+            "name": "",
+            "desc": ""
+          }
+        ],
+        [
+          {
+            "name": "软件过流",
+            "desc": ""
+          },
+          {
+            "name": "硬件过流",
+            "desc": ""
+          },
+          {
+            "name": "PV 过流",
+            "desc": ""
+          },
+          {
+            "name": "电池过压",
+            "desc": ""
+          },
+          {
+            "name": "逆变过压",
+            "desc": ""
+          },
+          {
+            "name": "",
+            "desc": ""
+          },
+          {
+            "name": "",
+            "desc": ""
+          },
+          {
+            "name": "",
+            "desc": ""
+          },
+          {
+            "name": "",
+            "desc": ""
+          },
+          {
+            "name": "",
+            "desc": ""
+          },
+          {
+            "name": "",
+            "desc": ""
+          },
+          {
+            "name": "",
+            "desc": ""
+          },
+          {
+            "name": "",
+            "desc": ""
+          },
+          {
+            "name": "",
+            "desc": ""
+          },
+          {
+            "name": "",
+            "desc": ""
+          },
+          {
+            "name": "",
+            "desc": ""
+          }
+        ],
+        [
+          {
+            "name": "母线电压低",
+            "desc": ""
+          },
+          {
+            "name": "相序错误",
+            "desc": ""
+          },
+          {
+            "name": "GFCI 漏电流高",
+            "desc": ""
+          },
+          {
+            "name": "",
+            "desc": ""
+          },
+          {
+            "name": "",
+            "desc": ""
+          },
+          {
+            "name": "",
+            "desc": ""
+          },
+          {
+            "name": "",
+            "desc": ""
+          },
+          {
+            "name": "",
+            "desc": ""
+          },
+          {
+            "name": "",
+            "desc": ""
+          },
+          {
+            "name": "",
+            "desc": ""
+          },
+          {
+            "name": "",
+            "desc": ""
+          },
+          {
+            "name": "",
+            "desc": ""
+          },
+          {
+            "name": "",
+            "desc": ""
+          },
+          {
+            "name": "",
+            "desc": ""
+          },
+          {
+            "name": "",
+            "desc": ""
+          },
+          {
+            "name": "",
+            "desc": ""
+          }
+        ]
+      ]
+    },
+    {
+      "id": "m_mswohy3l_ppgd",
+      "name": "HI-3-6K-SL",
+      "words": [
+        [
+          {
+            "name": "逆变过流",
+            "desc": ""
+          },
+          {
+            "name": "BUS1过压",
+            "desc": ""
+          },
+          {
+            "name": "BUS2过压",
+            "desc": ""
+          },
+          {
+            "name": "电池电压超范围",
+            "desc": ""
+          },
+          {
+            "name": "BDC过流",
+            "desc": ""
+          },
+          {
+            "name": "TZ过流",
+            "desc": ""
+          },
+          {
+            "name": "母线超范围",
+            "desc": ""
+          },
+          {
+            "name": "硬件过压",
+            "desc": ""
+          },
+          {
+            "name": "",
+            "desc": ""
+          },
+          {
+            "name": "",
+            "desc": ""
+          },
+          {
+            "name": "",
+            "desc": ""
+          },
+          {
+            "name": "",
+            "desc": ""
+          },
+          {
+            "name": "市电电压超范围",
+            "desc": ""
+          },
+          {
+            "name": "",
+            "desc": ""
+          },
+          {
+            "name": "",
+            "desc": ""
+          },
+          {
+            "name": "市电频率超范围",
+            "desc": ""
+          }
+        ],
+        [
+          {
+            "name": "",
+            "desc": ""
+          },
+          {
+            "name": "GFCI检测故障",
+            "desc": ""
+          },
+          {
+            "name": "",
+            "desc": ""
+          },
+          {
+            "name": "",
+            "desc": ""
+          },
+          {
+            "name": "",
+            "desc": ""
+          },
+          {
+            "name": "",
+            "desc": ""
+          },
+          {
+            "name": "",
+            "desc": ""
+          },
+          {
+            "name": "",
+            "desc": ""
+          },
+          {
+            "name": "",
+            "desc": ""
+          },
+          {
+            "name": "",
+            "desc": ""
+          },
+          {
+            "name": "DCI高",
+            "desc": ""
+          },
+          {
+            "name": "",
+            "desc": ""
+          },
+          {
+            "name": "",
+            "desc": ""
+          },
+          {
+            "name": "",
+            "desc": ""
+          },
+          {
+            "name": "",
+            "desc": ""
+          },
+          {
+            "name": "无市电输入",
+            "desc": ""
+          }
+        ],
+        [
+          {
+            "name": "",
+            "desc": ""
+          },
+          {
+            "name": "",
+            "desc": ""
+          },
+          {
+            "name": "",
+            "desc": ""
+          },
+          {
+            "name": "市电锁相失败",
+            "desc": ""
+          },
+          {
+            "name": "",
+            "desc": ""
+          },
+          {
+            "name": "",
+            "desc": ""
+          },
+          {
+            "name": "",
+            "desc": ""
+          },
+          {
+            "name": "",
+            "desc": ""
+          },
+          {
+            "name": "离网逆变欠压",
+            "desc": ""
+          },
+          {
+            "name": "",
+            "desc": ""
+          },
+          {
+            "name": "",
+            "desc": ""
+          },
+          {
+            "name": "离网BUS欠压",
+            "desc": ""
+          },
+          {
+            "name": "旁路过载",
+            "desc": ""
+          },
+          {
+            "name": "离网逆变过压",
+            "desc": ""
+          },
+          {
+            "name": "DCV高",
+            "desc": ""
+          },
+          {
+            "name": "禁止离网",
+            "desc": ""
+          }
+        ],
+        [
+          {
+            "name": "电池反接",
+            "desc": ""
+          },
+          {
+            "name": "电池开路",
+            "desc": ""
+          },
+          {
+            "name": "电池欠压",
+            "desc": ""
+          },
+          {
+            "name": "BMS未绪",
+            "desc": ""
+          },
+          {
+            "name": "BDC过载",
+            "desc": ""
+          },
+          {
+            "name": "电池软起失败",
+            "desc": ""
+          },
+          {
+            "name": "电池过压",
+            "desc": ""
+          },
+          {
+            "name": "电池等待充电",
+            "desc": ""
+          },
+          {
+            "name": "BMS故障",
+            "desc": ""
+          },
+          {
+            "name": "BMS通信失败",
+            "desc": ""
+          },
+          {
+            "name": "",
+            "desc": ""
+          },
+          {
+            "name": "",
+            "desc": ""
+          },
+          {
+            "name": "电表通信失败",
+            "desc": ""
+          },
+          {
+            "name": "电池激活",
+            "desc": ""
+          },
+          {
+            "name": "铅酸电池NTC开路",
+            "desc": ""
+          },
+          {
+            "name": "",
+            "desc": ""
+          }
+        ],
+        [
+          {
+            "name": "",
+            "desc": ""
+          },
+          {
+            "name": "",
+            "desc": ""
+          },
+          {
+            "name": "",
+            "desc": ""
+          },
+          {
+            "name": "",
+            "desc": ""
+          },
+          {
+            "name": "",
+            "desc": ""
+          },
+          {
+            "name": "PV电压低",
+            "desc": ""
+          },
+          {
+            "name": "",
+            "desc": ""
+          },
+          {
+            "name": "",
+            "desc": ""
+          },
+          {
+            "name": "发电机未使能",
+            "desc": ""
+          },
+          {
+            "name": "GEN Port电压低",
+            "desc": ""
+          },
+          {
+            "name": "GEN Port电压高",
+            "desc": ""
+          },
+          {
+            "name": "",
+            "desc": ""
+          },
+          {
+            "name": "",
+            "desc": ""
+          },
+          {
+            "name": "GEN Port过载",
+            "desc": ""
+          },
+          {
+            "name": "",
+            "desc": ""
+          },
+          {
+            "name": "",
+            "desc": ""
+          }
+        ],
+        [
+          {
+            "name": "NE检测故障",
+            "desc": ""
+          },
+          {
+            "name": "绝缘检测故障",
+            "desc": ""
+          },
+          {
+            "name": "继电器故障",
+            "desc": ""
+          },
+          {
+            "name": "母线电压高",
+            "desc": ""
+          },
+          {
+            "name": "",
+            "desc": ""
+          },
+          {
+            "name": "固件不匹配",
+            "desc": ""
+          },
+          {
+            "name": "ARM接收失败",
+            "desc": ""
+          },
+          {
+            "name": "DSP接收失败",
+            "desc": ""
+          },
+          {
+            "name": "离网短路",
+            "desc": ""
+          },
+          {
+            "name": "AutoTest故障",
+            "desc": ""
+          },
+          {
+            "name": "Model异常",
+            "desc": ""
+          },
+          {
+            "name": "内部NTC开路",
+            "desc": ""
+          },
+          {
+            "name": "",
+            "desc": ""
+          },
+          {
+            "name": "LLC过温",
+            "desc": ""
+          },
+          {
+            "name": "",
+            "desc": ""
+          },
+          {
+            "name": "",
+            "desc": ""
+          }
+        ],
+        [
+          {
+            "name": "PV过压",
+            "desc": ""
+          },
+          {
+            "name": "",
+            "desc": ""
+          },
+          {
+            "name": "PV过温",
+            "desc": ""
+          },
+          {
+            "name": "逆变过温",
+            "desc": ""
+          },
+          {
+            "name": "设置待机",
+            "desc": ""
+          },
+          {
+            "name": "",
+            "desc": ""
+          },
+          {
+            "name": "GFCI故障",
+            "desc": ""
+          },
+          {
+            "name": "",
+            "desc": ""
+          },
+          {
+            "name": "",
+            "desc": ""
+          },
+          {
+            "name": "",
+            "desc": ""
+          },
+          {
+            "name": "",
+            "desc": ""
+          },
+          {
+            "name": "PV1短路",
+            "desc": ""
+          },
+          {
+            "name": "PV2短路",
+            "desc": ""
+          },
+          {
+            "name": "",
+            "desc": ""
+          },
+          {
+            "name": "",
+            "desc": ""
+          },
+          {
+            "name": "自检超时",
+            "desc": ""
+          }
+        ],
+        [
+          {
+            "name": "",
+            "desc": ""
+          },
+          {
+            "name": "BMS报错",
+            "desc": ""
+          },
+          {
+            "name": "",
+            "desc": ""
+          },
+          {
+            "name": "",
+            "desc": ""
+          },
+          {
+            "name": "",
+            "desc": ""
+          },
+          {
+            "name": "",
+            "desc": ""
+          },
+          {
+            "name": "电池温度超范围",
+            "desc": ""
+          },
+          {
+            "name": "离网过载",
+            "desc": ""
+          },
+          {
+            "name": "电池充满",
+            "desc": ""
+          },
+          {
+            "name": "电池需要充电",
+            "desc": ""
+          },
+          {
+            "name": "BMS告警",
+            "desc": ""
+          },
+          {
+            "name": "电池只充不放",
+            "desc": ""
+          },
+          {
+            "name": "风扇故障",
+            "desc": ""
+          },
+          {
+            "name": "电池亏电禁止离网",
+            "desc": ""
+          },
+          {
+            "name": "",
+            "desc": ""
+          },
+          {
+            "name": "电池充满限载",
+            "desc": ""
+          }
+        ]
+      ]
+    },
+    {
+      "id": "m_mswstvfn_8q2t",
+      "name": "HI-5-20K-TL",
+      "words": [
+        [
+          {
+            "name": "逆变软件过流",
+            "desc": ""
+          },
+          {
+            "name": "逆变硬件过流",
+            "desc": ""
+          },
+          {
+            "name": "PV过流",
+            "desc": ""
+          },
+          {
+            "name": "平衡电路过流",
+            "desc": ""
+          },
+          {
+            "name": "BDC过流",
+            "desc": ""
+          },
+          {
+            "name": "电池电压超范围",
+            "desc": ""
+          },
+          {
+            "name": "INV过压",
+            "desc": ""
+          },
+          {
+            "name": "BUS电压低",
+            "desc": ""
+          },
+          {
+            "name": "市电过零检测报错",
+            "desc": ""
+          },
+          {
+            "name": "",
+            "desc": ""
+          },
+          {
+            "name": "",
+            "desc": ""
+          },
+          {
+            "name": "同步电压超范围",
+            "desc": ""
+          },
+          {
+            "name": "市电电压超范围",
+            "desc": ""
+          },
+          {
+            "name": "",
+            "desc": ""
+          },
+          {
+            "name": "",
+            "desc": ""
+          },
+          {
+            "name": "市电频率超范围",
+            "desc": ""
+          }
+        ],
+        [
+          {
+            "name": "",
+            "desc": ""
+          },
+          {
+            "name": "GFCI检测故障",
+            "desc": ""
+          },
+          {
+            "name": "",
+            "desc": ""
+          },
+          {
+            "name": "",
+            "desc": ""
+          },
+          {
+            "name": "",
+            "desc": ""
+          },
+          {
+            "name": "",
+            "desc": ""
+          },
+          {
+            "name": "",
+            "desc": ""
+          },
+          {
+            "name": "",
+            "desc": ""
+          },
+          {
+            "name": "",
+            "desc": ""
+          },
+          {
+            "name": "",
+            "desc": ""
+          },
+          {
+            "name": "DCI高",
+            "desc": ""
+          },
+          {
+            "name": "市电快速掉电报错",
+            "desc": ""
+          },
+          {
+            "name": "",
+            "desc": ""
+          },
+          {
+            "name": "",
+            "desc": ""
+          },
+          {
+            "name": "",
+            "desc": ""
+          },
+          {
+            "name": "无市电输入",
+            "desc": ""
+          }
+        ],
+        [
+          {
+            "name": "市电频率低",
+            "desc": ""
+          },
+          {
+            "name": "市电频率高",
+            "desc": ""
+          },
+          {
+            "name": "",
+            "desc": ""
+          },
+          {
+            "name": "市电锁相失败",
+            "desc": ""
+          },
+          {
+            "name": "",
+            "desc": ""
+          },
+          {
+            "name": "",
+            "desc": ""
+          },
+          {
+            "name": "",
+            "desc": ""
+          },
+          {
+            "name": "强制离网使能",
+            "desc": ""
+          },
+          {
+            "name": "离网逆变欠压",
+            "desc": ""
+          },
+          {
+            "name": "离网口负功率高",
+            "desc": ""
+          },
+          {
+            "name": "",
+            "desc": ""
+          },
+          {
+            "name": "",
+            "desc": ""
+          },
+          {
+            "name": "",
+            "desc": ""
+          },
+          {
+            "name": "离网逆变过压",
+            "desc": ""
+          },
+          {
+            "name": "DCV过高",
+            "desc": ""
+          },
+          {
+            "name": "离网逆变过流",
+            "desc": ""
+          }
+        ],
+        [
+          {
+            "name": "电池反接",
+            "desc": ""
+          },
+          {
+            "name": "电池开路",
+            "desc": ""
+          },
+          {
+            "name": "电池欠压",
+            "desc": ""
+          },
+          {
+            "name": "BMS未绪",
+            "desc": ""
+          },
+          {
+            "name": "电池温度超范围",
+            "desc": ""
+          },
+          {
+            "name": "电池软起失败",
+            "desc": ""
+          },
+          {
+            "name": "电池过压",
+            "desc": ""
+          },
+          {
+            "name": "强制关电池",
+            "desc": ""
+          },
+          {
+            "name": "BMS故障",
+            "desc": ""
+          },
+          {
+            "name": "BMS通信失败",
+            "desc": ""
+          },
+          {
+            "name": "CT反接",
+            "desc": ""
+          },
+          {
+            "name": "",
+            "desc": ""
+          },
+          {
+            "name": "电表通信失败",
+            "desc": ""
+          },
+          {
+            "name": "电池激活",
+            "desc": ""
+          },
+          {
+            "name": "铅酸电池NTC开路",
+            "desc": ""
+          },
+          {
+            "name": "电池等待充电",
+            "desc": ""
+          }
+        ],
+        [
+          {
+            "name": "所有PV电压低",
+            "desc": ""
+          },
+          {
+            "name": "",
+            "desc": ""
+          },
+          {
+            "name": "",
+            "desc": ""
+          },
+          {
+            "name": "",
+            "desc": ""
+          },
+          {
+            "name": "",
+            "desc": ""
+          },
+          {
+            "name": "",
+            "desc": ""
+          },
+          {
+            "name": "",
+            "desc": ""
+          },
+          {
+            "name": "老化模式停止PV",
+            "desc": ""
+          },
+          {
+            "name": "GEN不使能",
+            "desc": ""
+          },
+          {
+            "name": "GEN电压低",
+            "desc": ""
+          },
+          {
+            "name": "GEN电压高",
+            "desc": ""
+          },
+          {
+            "name": "GEN频率超范围",
+            "desc": ""
+          },
+          {
+            "name": "GEN锁相失败",
+            "desc": ""
+          },
+          {
+            "name": "GEN过载",
+            "desc": ""
+          },
+          {
+            "name": "GEN快速掉电",
+            "desc": ""
+          },
+          {
+            "name": "发电机关闭",
+            "desc": ""
+          }
+        ],
+        [
+          {
+            "name": "NE检测故障",
+            "desc": ""
+          },
+          {
+            "name": "绝缘检测故障",
+            "desc": ""
+          },
+          {
+            "name": "并网继电器故障",
+            "desc": ""
+          },
+          {
+            "name": "母线电压高",
+            "desc": ""
+          },
+          {
+            "name": "逆变IGBT故障",
+            "desc": ""
+          },
+          {
+            "name": "GEN口设置错误",
+            "desc": ""
+          },
+          {
+            "name": "ARM接收失败",
+            "desc": ""
+          },
+          {
+            "name": "DSP接收失败",
+            "desc": ""
+          },
+          {
+            "name": "离网短路",
+            "desc": ""
+          },
+          {
+            "name": "AutoTest故障",
+            "desc": ""
+          },
+          {
+            "name": "Model异常",
+            "desc": ""
+          },
+          {
+            "name": "NTC开路",
+            "desc": ""
+          },
+          {
+            "name": "关机",
+            "desc": ""
+          },
+          {
+            "name": "BDC过温",
+            "desc": ""
+          },
+          {
+            "name": "多主机错误",
+            "desc": ""
+          },
+          {
+            "name": "主机丢失",
+            "desc": ""
+          }
+        ],
+        [
+          {
+            "name": "PV过压",
+            "desc": ""
+          },
+          {
+            "name": "母线不平衡",
+            "desc": ""
+          },
+          {
+            "name": "PV过温",
+            "desc": ""
+          },
+          {
+            "name": "逆变过温",
+            "desc": ""
+          },
+          {
+            "name": "设置待机",
+            "desc": ""
+          },
+          {
+            "name": "发电机相序错误",
+            "desc": ""
+          },
+          {
+            "name": "GFCI故障",
+            "desc": ""
+          },
+          {
+            "name": "市电相序错误",
+            "desc": ""
+          },
+          {
+            "name": "PV1电压低",
+            "desc": ""
+          },
+          {
+            "name": "PV2电压低",
+            "desc": ""
+          },
+          {
+            "name": "PV3电压低",
+            "desc": ""
+          },
+          {
+            "name": "PV1短路",
+            "desc": ""
+          },
+          {
+            "name": "PV2短路",
+            "desc": ""
+          },
+          {
+            "name": "PV3短路",
+            "desc": ""
+          },
+          {
+            "name": "发电机并联异常",
+            "desc": ""
+          },
+          {
+            "name": "自检超时",
+            "desc": ""
+          }
+        ],
+        [
+          {
+            "name": "BMS通信丢失",
+            "desc": ""
+          },
+          {
+            "name": "BMS报错",
+            "desc": ""
+          },
+          {
+            "name": "电池反接",
+            "desc": ""
+          },
+          {
+            "name": "铅酸电池NTC开路",
+            "desc": ""
+          },
+          {
+            "name": "系统超时",
+            "desc": ""
+          },
+          {
+            "name": "电池欠压",
+            "desc": ""
+          },
+          {
+            "name": "",
+            "desc": ""
+          },
+          {
+            "name": "电池过载",
+            "desc": ""
+          },
+          {
+            "name": "电池充满",
+            "desc": ""
+          },
+          {
+            "name": "电池需要充电",
+            "desc": ""
+          },
+          {
+            "name": "BMS警告",
+            "desc": ""
+          },
+          {
+            "name": "电池只充不放",
+            "desc": ""
+          },
+          {
+            "name": "风扇故障",
+            "desc": ""
+          },
+          {
+            "name": "铅酸电池NTC开路",
+            "desc": ""
+          },
+          {
+            "name": "离网电池SOC低",
+            "desc": ""
+          },
+          {
+            "name": "电池亏电禁止离网",
+            "desc": ""
+          }
+        ]
+      ]
+    },
+    {
+      "id": "m_mszg2vix_80se",
+      "name": "HI-8-12K-SL",
+      "words": [
+        [
+          {
+            "name": "逆变软件过流",
+            "desc": ""
+          },
+          {
+            "name": "逆变硬件过流",
+            "desc": ""
+          },
+          {
+            "name": "逆变过压",
+            "desc": ""
+          },
+          {
+            "name": "平衡电路过流",
+            "desc": ""
+          },
+          {
+            "name": "电池电压超范围",
+            "desc": ""
+          },
+          {
+            "name": "BDC过流",
+            "desc": ""
+          },
+          {
+            "name": "PV过流",
+            "desc": ""
+          },
+          {
+            "name": "BUS电压低",
+            "desc": ""
+          },
+          {
+            "name": "",
+            "desc": ""
+          },
+          {
+            "name": "",
+            "desc": ""
+          },
+          {
+            "name": "",
+            "desc": ""
+          },
+          {
+            "name": "",
+            "desc": ""
+          },
+          {
+            "name": "R相市电电压超范围",
+            "desc": ""
+          },
+          {
+            "name": "S相市电电压超范围",
+            "desc": ""
+          },
+          {
+            "name": "",
+            "desc": ""
+          },
+          {
+            "name": "市电频率超范围",
+            "desc": ""
+          }
+        ],
+        [
+          {
+            "name": "市电频率超范围",
+            "desc": ""
+          },
+          {
+            "name": "GFCI检测故障",
+            "desc": ""
+          },
+          {
+            "name": "",
+            "desc": ""
+          },
+          {
+            "name": "",
+            "desc": ""
+          },
+          {
+            "name": "",
+            "desc": ""
+          },
+          {
+            "name": "",
+            "desc": ""
+          },
+          {
+            "name": "",
+            "desc": ""
+          },
+          {
+            "name": "",
+            "desc": ""
+          },
+          {
+            "name": "",
+            "desc": ""
+          },
+          {
+            "name": "",
+            "desc": ""
+          },
+          {
+            "name": "DCI高",
+            "desc": ""
+          },
+          {
+            "name": "",
+            "desc": ""
+          },
+          {
+            "name": "",
+            "desc": ""
+          },
+          {
+            "name": "",
+            "desc": ""
+          },
+          {
+            "name": "",
+            "desc": ""
+          },
+          {
+            "name": "无市电输入",
+            "desc": ""
+          }
+        ],
+        [
+          {
+            "name": "",
+            "desc": ""
+          },
+          {
+            "name": "",
+            "desc": ""
+          },
+          {
+            "name": "",
+            "desc": ""
+          },
+          {
+            "name": "市电锁相失败",
+            "desc": ""
+          },
+          {
+            "name": "",
+            "desc": ""
+          },
+          {
+            "name": "",
+            "desc": ""
+          },
+          {
+            "name": "",
+            "desc": ""
+          },
+          {
+            "name": "",
+            "desc": ""
+          },
+          {
+            "name": "R相离网逆变欠压",
+            "desc": ""
+          },
+          {
+            "name": "S相离网逆变欠压",
+            "desc": ""
+          },
+          {
+            "name": "离网逆变欠压",
+            "desc": ""
+          },
+          {
+            "name": "",
+            "desc": ""
+          },
+          {
+            "name": "EPS过流",
+            "desc": ""
+          },
+          {
+            "name": "离网逆变过压",
+            "desc": ""
+          },
+          {
+            "name": "旁路过载",
+            "desc": ""
+          },
+          {
+            "name": "禁止离网",
+            "desc": ""
+          }
+        ],
+        [
+          {
+            "name": "电池反接",
+            "desc": ""
+          },
+          {
+            "name": "电池开路",
+            "desc": ""
+          },
+          {
+            "name": "电池欠压",
+            "desc": ""
+          },
+          {
+            "name": "BMS未绪",
+            "desc": ""
+          },
+          {
+            "name": "BDC过载",
+            "desc": ""
+          },
+          {
+            "name": "电池软起失败",
+            "desc": ""
+          },
+          {
+            "name": "电池过压",
+            "desc": ""
+          },
+          {
+            "name": "电池等待充电",
+            "desc": ""
+          },
+          {
+            "name": "BMS故障",
+            "desc": ""
+          },
+          {
+            "name": "BMS通信失败",
+            "desc": ""
+          },
+          {
+            "name": "",
+            "desc": ""
+          },
+          {
+            "name": "",
+            "desc": ""
+          },
+          {
+            "name": "电表通信失败",
+            "desc": ""
+          },
+          {
+            "name": "电池激活",
+            "desc": ""
+          },
+          {
+            "name": "铅酸电池NTC开路",
+            "desc": ""
+          },
+          {
+            "name": "",
+            "desc": ""
+          }
+        ],
+        [
+          {
+            "name": "所有PV电压低",
+            "desc": ""
+          },
+          {
+            "name": "",
+            "desc": ""
+          },
+          {
+            "name": "",
+            "desc": ""
+          },
+          {
+            "name": "",
+            "desc": ""
+          },
+          {
+            "name": "",
+            "desc": ""
+          },
+          {
+            "name": "",
+            "desc": ""
+          },
+          {
+            "name": "",
+            "desc": ""
+          },
+          {
+            "name": "",
+            "desc": ""
+          },
+          {
+            "name": "发电机不使能",
+            "desc": ""
+          },
+          {
+            "name": "GEN口电压低",
+            "desc": ""
+          },
+          {
+            "name": "GEN口电压高",
+            "desc": ""
+          },
+          {
+            "name": "发电机频率超范围",
+            "desc": ""
+          },
+          {
+            "name": "发电机锁相失败",
+            "desc": ""
+          },
+          {
+            "name": "GEN过载",
+            "desc": ""
+          },
+          {
+            "name": "",
+            "desc": ""
+          },
+          {
+            "name": "",
+            "desc": ""
+          }
+        ],
+        [
+          {
+            "name": "NE检测故障",
+            "desc": ""
+          },
+          {
+            "name": "绝缘检测故障",
+            "desc": ""
+          },
+          {
+            "name": "并网继电器故障",
+            "desc": ""
+          },
+          {
+            "name": "母线电压高",
+            "desc": ""
+          },
+          {
+            "name": "逆变IGBT故障",
+            "desc": ""
+          },
+          {
+            "name": "固件不匹配",
+            "desc": ""
+          },
+          {
+            "name": "ARM接收失败",
+            "desc": ""
+          },
+          {
+            "name": "DSP接收失败",
+            "desc": ""
+          },
+          {
+            "name": "离网短路",
+            "desc": ""
+          },
+          {
+            "name": "AutoTest故障",
+            "desc": ""
+          },
+          {
+            "name": "Model异常",
+            "desc": ""
+          },
+          {
+            "name": "内部NTC开路",
+            "desc": ""
+          },
+          {
+            "name": "相序错误",
+            "desc": ""
+          },
+          {
+            "name": "LLC过温",
+            "desc": ""
+          },
+          {
+            "name": "多主机错误",
+            "desc": ""
+          },
+          {
+            "name": "主机丢失",
+            "desc": ""
+          }
+        ],
+        [
+          {
+            "name": "PV过压",
+            "desc": ""
+          },
+          {
+            "name": "母线不平衡",
+            "desc": ""
+          },
+          {
+            "name": "PV过温",
+            "desc": ""
+          },
+          {
+            "name": "逆变过温",
+            "desc": ""
+          },
+          {
+            "name": "设置待机",
+            "desc": ""
+          },
+          {
+            "name": "",
+            "desc": ""
+          },
+          {
+            "name": "GFCI故障",
+            "desc": ""
+          },
+          {
+            "name": "发电机相序错误",
+            "desc": ""
+          },
+          {
+            "name": "从机并机通信丢失",
+            "desc": ""
+          },
+          {
+            "name": "从机同步信号丢失",
+            "desc": ""
+          },
+          {
+            "name": "",
+            "desc": ""
+          },
+          {
+            "name": "PV1短路",
+            "desc": ""
+          },
+          {
+            "name": "PV2短路",
+            "desc": ""
+          },
+          {
+            "name": "PV3短路",
+            "desc": ""
+          },
+          {
+            "name": "PV4短路",
+            "desc": ""
+          },
+          {
+            "name": "自检超时",
+            "desc": ""
+          }
+        ],
+        [
+          {
+            "name": "PV1电压低",
+            "desc": ""
+          },
+          {
+            "name": "PV2电压低",
+            "desc": ""
+          },
+          {
+            "name": "PV3电压低",
+            "desc": ""
+          },
+          {
+            "name": "PV4电压低",
+            "desc": ""
+          },
+          {
+            "name": "",
+            "desc": ""
+          },
+          {
+            "name": "",
+            "desc": ""
+          },
+          {
+            "name": "电池温度超范围",
+            "desc": ""
+          },
+          {
+            "name": "离网过载",
+            "desc": ""
+          },
+          {
+            "name": "电池充满",
+            "desc": ""
+          },
+          {
+            "name": "电池需要充电",
+            "desc": ""
+          },
+          {
+            "name": "BMS警告",
+            "desc": ""
+          },
+          {
+            "name": "电池只充不放",
+            "desc": ""
+          },
+          {
+            "name": "风扇故障",
+            "desc": ""
+          },
+          {
+            "name": "电池亏电禁止离网",
+            "desc": ""
+          },
+          {
+            "name": "",
+            "desc": ""
+          },
+          {
+            "name": "电池过压限载",
+            "desc": ""
+          }
+        ]
+      ]
+    },
+    {
+      "id": "m_mszhmjaq_napg",
+      "name": "HI-30-125K-TH",
+      "words": [
+        [
+          {
+            "name": "INV硬件过流",
+            "desc": ""
+          },
+          {
+            "name": "INV软件过流",
+            "desc": ""
+          },
+          {
+            "name": "PV过流",
+            "desc": ""
+          },
+          {
+            "name": "BLE过流",
+            "desc": ""
+          },
+          {
+            "name": "BB过流",
+            "desc": ""
+          },
+          {
+            "name": "电池过压",
+            "desc": ""
+          },
+          {
+            "name": "INV过压",
+            "desc": ""
+          },
+          {
+            "name": "母线电压低",
+            "desc": ""
+          },
+          {
+            "name": "电网过零错误",
+            "desc": ""
+          },
+          {
+            "name": "",
+            "desc": ""
+          },
+          {
+            "name": "",
+            "desc": ""
+          },
+          {
+            "name": "电网电压同步信号异常",
+            "desc": ""
+          },
+          {
+            "name": "电网电压超范围",
+            "desc": ""
+          },
+          {
+            "name": "",
+            "desc": ""
+          },
+          {
+            "name": "",
+            "desc": ""
+          },
+          {
+            "name": "电网频率超范围",
+            "desc": ""
+          }
+        ],
+        [
+          {
+            "name": "",
+            "desc": ""
+          },
+          {
+            "name": "",
+            "desc": ""
+          },
+          {
+            "name": "",
+            "desc": ""
+          },
+          {
+            "name": "",
+            "desc": ""
+          },
+          {
+            "name": "",
+            "desc": ""
+          },
+          {
+            "name": "",
+            "desc": ""
+          },
+          {
+            "name": "",
+            "desc": ""
+          },
+          {
+            "name": "",
+            "desc": ""
+          },
+          {
+            "name": "",
+            "desc": ""
+          },
+          {
+            "name": "",
+            "desc": ""
+          },
+          {
+            "name": "DCI高",
+            "desc": ""
+          },
+          {
+            "name": "电网快速掉电",
+            "desc": ""
+          },
+          {
+            "name": "",
+            "desc": ""
+          },
+          {
+            "name": "",
+            "desc": ""
+          },
+          {
+            "name": "",
+            "desc": ""
+          },
+          {
+            "name": "无市电输入",
+            "desc": ""
+          }
+        ],
+        [
+          {
+            "name": "",
+            "desc": ""
+          },
+          {
+            "name": "",
+            "desc": ""
+          },
+          {
+            "name": "",
+            "desc": ""
+          },
+          {
+            "name": "市电锁相失败",
+            "desc": ""
+          },
+          {
+            "name": "",
+            "desc": ""
+          },
+          {
+            "name": "",
+            "desc": ""
+          },
+          {
+            "name": "",
+            "desc": ""
+          },
+          {
+            "name": "老化强制离网使能",
+            "desc": ""
+          },
+          {
+            "name": "离网EPS电压低",
+            "desc": ""
+          },
+          {
+            "name": "离网EPS负功率高",
+            "desc": ""
+          },
+          {
+            "name": "",
+            "desc": ""
+          },
+          {
+            "name": "",
+            "desc": ""
+          },
+          {
+            "name": "",
+            "desc": ""
+          },
+          {
+            "name": "离网EPS电压高",
+            "desc": ""
+          },
+          {
+            "name": "DCV高",
+            "desc": ""
+          },
+          {
+            "name": "EPS过载",
+            "desc": ""
+          }
+        ],
+        [
+          {
+            "name": "电池电压低",
+            "desc": ""
+          },
+          {
+            "name": "电池1电压高",
+            "desc": ""
+          },
+          {
+            "name": "电池1开路",
+            "desc": ""
+          },
+          {
+            "name": "BMS未绪",
+            "desc": ""
+          },
+          {
+            "name": "电池1温度超范围",
+            "desc": ""
+          },
+          {
+            "name": "电池2电压高",
+            "desc": ""
+          },
+          {
+            "name": "电池2开路",
+            "desc": ""
+          },
+          {
+            "name": "电池2温度超范围",
+            "desc": ""
+          },
+          {
+            "name": "BMS1故障",
+            "desc": ""
+          },
+          {
+            "name": "BMS1通信失败",
+            "desc": ""
+          },
+          {
+            "name": "BMS2故障",
+            "desc": ""
+          },
+          {
+            "name": "BMS2通信失败",
+            "desc": ""
+          },
+          {
+            "name": "电表通信失败",
+            "desc": ""
+          },
+          {
+            "name": "",
+            "desc": ""
+          },
+          {
+            "name": "",
+            "desc": ""
+          },
+          {
+            "name": "老化强制关闭电池使能",
+            "desc": ""
+          }
+        ],
+        [
+          {
+            "name": "全部PV电压低",
+            "desc": ""
+          },
+          {
+            "name": "",
+            "desc": ""
+          },
+          {
+            "name": "",
+            "desc": ""
+          },
+          {
+            "name": "",
+            "desc": ""
+          },
+          {
+            "name": "",
+            "desc": ""
+          },
+          {
+            "name": "",
+            "desc": ""
+          },
+          {
+            "name": "",
+            "desc": ""
+          },
+          {
+            "name": "老化关闭PV",
+            "desc": ""
+          },
+          {
+            "name": "GEN未使能",
+            "desc": ""
+          },
+          {
+            "name": "GEN电压低",
+            "desc": ""
+          },
+          {
+            "name": "GEN电压高",
+            "desc": ""
+          },
+          {
+            "name": "GEN频率超范围",
+            "desc": ""
+          },
+          {
+            "name": "GEN锁相环错误",
+            "desc": ""
+          },
+          {
+            "name": "GEN过载",
+            "desc": ""
+          },
+          {
+            "name": "GEN掉电过快",
+            "desc": ""
+          },
+          {
+            "name": "",
+            "desc": ""
+          }
+        ],
+        [
+          {
+            "name": "零地电压高",
+            "desc": ""
+          },
+          {
+            "name": "绝缘检测故障",
+            "desc": ""
+          },
+          {
+            "name": "继电器故障",
+            "desc": ""
+          },
+          {
+            "name": "母线电压高",
+            "desc": ""
+          },
+          {
+            "name": "INV电压异常",
+            "desc": ""
+          },
+          {
+            "name": "GEN端口设置错误",
+            "desc": ""
+          },
+          {
+            "name": "ARM接收失败",
+            "desc": ""
+          },
+          {
+            "name": "DSP接收失败",
+            "desc": ""
+          },
+          {
+            "name": "离网EPS短路",
+            "desc": ""
+          },
+          {
+            "name": "自动测试错误",
+            "desc": ""
+          },
+          {
+            "name": "Model号错误",
+            "desc": ""
+          },
+          {
+            "name": "NTC开路",
+            "desc": ""
+          },
+          {
+            "name": "设置关机状态",
+            "desc": ""
+          },
+          {
+            "name": "BDC过温",
+            "desc": ""
+          },
+          {
+            "name": "并机系统存在多主机",
+            "desc": ""
+          },
+          {
+            "name": "并机系统主机丢失",
+            "desc": ""
+          }
+        ],
+        [
+          {
+            "name": "PV电压高",
+            "desc": ""
+          },
+          {
+            "name": "母线电压不平衡",
+            "desc": ""
+          },
+          {
+            "name": "PV过温",
+            "desc": ""
+          },
+          {
+            "name": "逆变过温",
+            "desc": ""
+          },
+          {
+            "name": "",
+            "desc": ""
+          },
+          {
+            "name": "GEN相序反序",
+            "desc": ""
+          },
+          {
+            "name": "检测到漏电流",
+            "desc": ""
+          },
+          {
+            "name": "电网相序反序",
+            "desc": ""
+          },
+          {
+            "name": "PV1短路",
+            "desc": ""
+          },
+          {
+            "name": "PV2短路",
+            "desc": ""
+          },
+          {
+            "name": "PV3短路",
+            "desc": ""
+          },
+          {
+            "name": "PV4短路",
+            "desc": ""
+          },
+          {
+            "name": "PV5短路",
+            "desc": ""
+          },
+          {
+            "name": "PV6短路",
+            "desc": ""
+          },
+          {
+            "name": "PV7短路",
+            "desc": ""
+          },
+          {
+            "name": "PV8短路",
+            "desc": ""
+          }
+        ],
+        [
+          {
+            "name": "电池2充满",
+            "desc": ""
+          },
+          {
+            "name": "电池2需要充电",
+            "desc": ""
+          },
+          {
+            "name": "电池2只能充电",
+            "desc": ""
+          },
+          {
+            "name": "离网电池2SOC低",
+            "desc": ""
+          },
+          {
+            "name": "电池1电压低",
+            "desc": ""
+          },
+          {
+            "name": "电池2电压低",
+            "desc": ""
+          },
+          {
+            "name": "BMS1未绪",
+            "desc": ""
+          },
+          {
+            "name": "BMS2未绪",
+            "desc": ""
+          },
+          {
+            "name": "电池1充满",
+            "desc": ""
+          },
+          {
+            "name": "电池1需要充电",
+            "desc": ""
+          },
+          {
+            "name": "电池1只能充电",
+            "desc": ""
+          },
+          {
+            "name": "离网电池1SOC低",
+            "desc": ""
+          },
+          {
+            "name": "风扇故障",
+            "desc": ""
+          },
+          {
+            "name": "BDCNTC开路",
+            "desc": ""
+          },
+          {
+            "name": "电池状态改变",
+            "desc": ""
+          },
+          {
+            "name": "自检超时",
+            "desc": ""
+          }
+        ]
+      ]
+    },
+    {
+      "id": "m_mszibump_uwml",
+      "name": "HI-5-25K-TH",
+      "words": [
+        [
+          {
+            "name": "逆变软件过流",
+            "desc": ""
+          },
+          {
+            "name": "逆变硬件过流",
+            "desc": ""
+          },
+          {
+            "name": "PV过流",
+            "desc": ""
+          },
+          {
+            "name": "平衡电路过流",
+            "desc": ""
+          },
+          {
+            "name": "BDC过流",
+            "desc": ""
+          },
+          {
+            "name": "电池电压超范围",
+            "desc": ""
+          },
+          {
+            "name": "INV过压",
+            "desc": ""
+          },
+          {
+            "name": "BUS电压低",
+            "desc": ""
+          },
+          {
+            "name": "市电过零检测报错",
+            "desc": ""
+          },
+          {
+            "name": "",
+            "desc": ""
+          },
+          {
+            "name": "",
+            "desc": ""
+          },
+          {
+            "name": "市电同步信号异常",
+            "desc": ""
+          },
+          {
+            "name": "市电电压超范围",
+            "desc": ""
+          },
+          {
+            "name": "",
+            "desc": ""
+          },
+          {
+            "name": "",
+            "desc": ""
+          },
+          {
+            "name": "市电频率超范围",
+            "desc": ""
+          }
+        ],
+        [
+          {
+            "name": "",
+            "desc": ""
+          },
+          {
+            "name": "",
+            "desc": ""
+          },
+          {
+            "name": "",
+            "desc": ""
+          },
+          {
+            "name": "",
+            "desc": ""
+          },
+          {
+            "name": "",
+            "desc": ""
+          },
+          {
+            "name": "",
+            "desc": ""
+          },
+          {
+            "name": "",
+            "desc": ""
+          },
+          {
+            "name": "",
+            "desc": ""
+          },
+          {
+            "name": "",
+            "desc": ""
+          },
+          {
+            "name": "",
+            "desc": ""
+          },
+          {
+            "name": "DCI高",
+            "desc": ""
+          },
+          {
+            "name": "市电快速掉电报错",
+            "desc": ""
+          },
+          {
+            "name": "",
+            "desc": ""
+          },
+          {
+            "name": "",
+            "desc": ""
+          },
+          {
+            "name": "",
+            "desc": ""
+          },
+          {
+            "name": "无市电输入",
+            "desc": ""
+          }
+        ],
+        [
+          {
+            "name": "",
+            "desc": ""
+          },
+          {
+            "name": "",
+            "desc": ""
+          },
+          {
+            "name": "",
+            "desc": ""
+          },
+          {
+            "name": "市电锁相失败",
+            "desc": ""
+          },
+          {
+            "name": "",
+            "desc": ""
+          },
+          {
+            "name": "",
+            "desc": ""
+          },
+          {
+            "name": "",
+            "desc": ""
+          },
+          {
+            "name": "强制离网使能",
+            "desc": ""
+          },
+          {
+            "name": "离网逆变欠压",
+            "desc": ""
+          },
+          {
+            "name": "离网口负功率高",
+            "desc": ""
+          },
+          {
+            "name": "",
+            "desc": ""
+          },
+          {
+            "name": "",
+            "desc": ""
+          },
+          {
+            "name": "",
+            "desc": ""
+          },
+          {
+            "name": "离网逆变过压",
+            "desc": ""
+          },
+          {
+            "name": "DCV过高",
+            "desc": ""
+          },
+          {
+            "name": "离网逆变过流",
+            "desc": ""
+          }
+        ],
+        [
+          {
+            "name": "电池反接",
+            "desc": ""
+          },
+          {
+            "name": "电池开路",
+            "desc": ""
+          },
+          {
+            "name": "电池欠压",
+            "desc": ""
+          },
+          {
+            "name": "BMS未绪",
+            "desc": ""
+          },
+          {
+            "name": "电池温度超范围",
+            "desc": ""
+          },
+          {
+            "name": "电池软起失败",
+            "desc": ""
+          },
+          {
+            "name": "电池过压",
+            "desc": ""
+          },
+          {
+            "name": "强制关电池使能",
+            "desc": ""
+          },
+          {
+            "name": "BMS故障",
+            "desc": ""
+          },
+          {
+            "name": "BMS通信失败",
+            "desc": ""
+          },
+          {
+            "name": "CT反接",
+            "desc": ""
+          },
+          {
+            "name": "",
+            "desc": ""
+          },
+          {
+            "name": "电表通信失败",
+            "desc": ""
+          },
+          {
+            "name": "电池激活",
+            "desc": ""
+          },
+          {
+            "name": "铅酸电池NTC开路",
+            "desc": ""
+          },
+          {
+            "name": "电池等待充电",
+            "desc": ""
+          }
+        ],
+        [
+          {
+            "name": "所有PV电压低",
+            "desc": ""
+          },
+          {
+            "name": "",
+            "desc": ""
+          },
+          {
+            "name": "",
+            "desc": ""
+          },
+          {
+            "name": "",
+            "desc": ""
+          },
+          {
+            "name": "",
+            "desc": ""
+          },
+          {
+            "name": "",
+            "desc": ""
+          },
+          {
+            "name": "",
+            "desc": ""
+          },
+          {
+            "name": "老化模式停止PV",
+            "desc": ""
+          },
+          {
+            "name": "GEN不使能",
+            "desc": ""
+          },
+          {
+            "name": "GEN电压低",
+            "desc": ""
+          },
+          {
+            "name": "GEN电压高",
+            "desc": ""
+          },
+          {
+            "name": "GEN频率超范围",
+            "desc": ""
+          },
+          {
+            "name": "GEN锁相失败",
+            "desc": ""
+          },
+          {
+            "name": "GEN过载",
+            "desc": ""
+          },
+          {
+            "name": "GEN快速掉电",
+            "desc": ""
+          },
+          {
+            "name": "",
+            "desc": ""
+          }
+        ],
+        [
+          {
+            "name": "NE检测故障",
+            "desc": ""
+          },
+          {
+            "name": "绝缘检测故障",
+            "desc": ""
+          },
+          {
+            "name": "并网继电器故障",
+            "desc": ""
+          },
+          {
+            "name": "母线电压高",
+            "desc": ""
+          },
+          {
+            "name": "逆变IGBT故障",
+            "desc": ""
+          },
+          {
+            "name": "GEN口设置错误",
+            "desc": ""
+          },
+          {
+            "name": "ARM接收失败",
+            "desc": ""
+          },
+          {
+            "name": "DSP接收失败",
+            "desc": ""
+          },
+          {
+            "name": "离网短路",
+            "desc": ""
+          },
+          {
+            "name": "AutoTest故障",
+            "desc": ""
+          },
+          {
+            "name": "Model异常",
+            "desc": ""
+          },
+          {
+            "name": "NTC开路",
+            "desc": ""
+          },
+          {
+            "name": "关机",
+            "desc": ""
+          },
+          {
+            "name": "BDC过温",
+            "desc": ""
+          },
+          {
+            "name": "多主机错误",
+            "desc": ""
+          },
+          {
+            "name": "主机丢失",
+            "desc": ""
+          }
+        ],
+        [
+          {
+            "name": "PV过压",
+            "desc": ""
+          },
+          {
+            "name": "母线不平衡",
+            "desc": ""
+          },
+          {
+            "name": "PV过温",
+            "desc": ""
+          },
+          {
+            "name": "逆变过温",
+            "desc": ""
+          },
+          {
+            "name": "设置待机",
+            "desc": ""
+          },
+          {
+            "name": "发电机相序错误",
+            "desc": ""
+          },
+          {
+            "name": "GFCI故障",
+            "desc": ""
+          },
+          {
+            "name": "市电相序错误",
+            "desc": ""
+          },
+          {
+            "name": "PV1电压低",
+            "desc": ""
+          },
+          {
+            "name": "PV2电压低",
+            "desc": ""
+          },
+          {
+            "name": "PV3电压低",
+            "desc": ""
+          },
+          {
+            "name": "PV1短路",
+            "desc": ""
+          },
+          {
+            "name": "PV2短路",
+            "desc": ""
+          },
+          {
+            "name": "PV3短路",
+            "desc": ""
+          },
+          {
+            "name": "发电机并联异常",
+            "desc": ""
+          },
+          {
+            "name": "自检超时",
+            "desc": ""
+          }
+        ],
+        [
+          {
+            "name": "BMS通信丢失",
+            "desc": ""
+          },
+          {
+            "name": "BMS报错",
+            "desc": ""
+          },
+          {
+            "name": "电池反接",
+            "desc": ""
+          },
+          {
+            "name": "铅酸电池NTC开路",
+            "desc": ""
+          },
+          {
+            "name": "",
+            "desc": ""
+          },
+          {
+            "name": "电池欠压",
+            "desc": ""
+          },
+          {
+            "name": "",
+            "desc": ""
+          },
+          {
+            "name": "电池过载",
+            "desc": ""
+          },
+          {
+            "name": "电池充满",
+            "desc": ""
+          },
+          {
+            "name": "电池需要充电",
+            "desc": ""
+          },
+          {
+            "name": "BMS警告",
+            "desc": ""
+          },
+          {
+            "name": "电池只充不放",
+            "desc": ""
+          },
+          {
+            "name": "风扇故障",
+            "desc": ""
+          },
+          {
+            "name": "铅酸电池NTC开路",
+            "desc": ""
+          },
+          {
+            "name": "离网电池SOC低",
+            "desc": ""
+          },
+          {
+            "name": "电池亏电禁止离网",
+            "desc": ""
+          }
+        ]
+      ]
+    }
+  ],
+  "currentModelId": "m_mszhmjaq_napg"
+}
+</script>
+
+<script>
+(function () {
+  'use strict';
+
+  // ================= 状态 =================
+  let report = null;   // 当前活动报表 { headers, rows, timeIdx, byteCols, wordCols, paramCols, ... }
+  let reports = [];    // 已加载的所有报表（最多 3 个）
+  let defModels = null; // 故障定义（来自 fault-word-parser 导出的 JSON）
+  let defModel = null;
+  const TEMPLATE_KEY = 'inheInceptionTemplates';
+  const DEF_STORAGE_KEY = 'inheInceptionFaultDefs';
+  let paramTemplates = []; // [{ id, name, indices: [paramIdx, ...] }]
+  let selectedEvents = new Set(); // 选中显示在波形下方的事件：'status' 或 '字序号:bit'
+
+  // 系统状态映射（0-12）
+  const STATE_MAP = ['Standby','Selfcheck','Error','Program','PV+Grid','PV+Bat+Grid','Bat+Grid','Grid','PV','PV+Bat','Bat','Bat+Gen','PV+Bat+Gen'];
+  const STATE_COLORS = ['#94a3b8','#3b82f6','#ef4444','#8b5cf6','#16a34a','#0d9488','#0891b2','#84cc16','#f97316','#f59e0b','#ec4899','#6366f1','#b45309'];
+
+  // ================= 工具 =================
+  function $(s){ return document.querySelector(s); }
+  function $$(s){ return Array.from(document.querySelectorAll(s)); }
+  function esc(s){ return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+
+  // ================= 文件读取 =================
+  function parseTimeVal(v) {
+    if (v == null || v === '') return null;
+    if (v instanceof Date) return isNaN(v) ? null : v;
+    if (typeof v === 'number') {
+      if (v > 59 && v < 2958466) return new Date(Math.round((v - 25569) * 86400000)); // Excel 1900 序列
+      if (v > 1e9 && v < 2e12) return new Date(v); // unix ms
+      if (v > 1e8 && v < 1e10) return new Date(v * 1000); // unix s
+      return null;
+    }
+    const s = String(v).trim();
+    if (!s) return null;
+    let d = new Date(s);
+    if (!isNaN(d)) return d;
+    const m = s.match(/^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})[ T](\d{1,2}):(\d{1,2})(?::(\d{1,2}))?(?:\.(\d+))?/);
+    if (m) return new Date(+m[1], +m[2]-1, +m[3], +m[4], +m[5], +m[6]||0, +m[7]||0);
+    const m2 = s.match(/^(\d{4})(\d{2})(\d{2})(\d{2})(\d{2})(\d{2})$/);
+    if (m2) return new Date(+m2[1], +m2[2]-1, +m2[3], +m2[4], +m2[5], +m2[6]);
+    return null;
+  }
+
+  function parseCSV(text) {
+    const rows = []; let cur = []; let cell = ''; let q = false;
+    for (let i = 0; i < text.length; i++) {
+      const c = text[i];
+      if (q) {
+        if (c === '"') { if (text[i+1] === '"') { cell += '"'; i++; } else q = false; }
+        else cell += c;
+      } else {
+        if (c === '"') q = true;
+        else if (c === ',') { cur.push(cell); cell = ''; }
+        else if (c === '\n') { cur.push(cell); rows.push(cur); cur = []; cell = ''; }
+        else if (c === '\r') { /* skip */ }
+        else cell += c;
+      }
+    }
+    if (cell !== '' || cur.length) { cur.push(cell); rows.push(cur); }
+    return rows;
+  }
+
+  function loadFile(file) {
+    const ext = (file.name.split('.').pop() || '').toLowerCase();
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      try {
+        let data;
+        if (ext === 'csv' || ext === 'txt') {
+          data = parseCSV(new TextDecoder('utf-8').decode(e.target.result));
+        } else {
+          if (typeof XLSX === 'undefined') throw new Error('XLSX 库加载失败（需联网）');
+          const wb = XLSX.read(e.target.result, { type: 'array', cellDates: true });
+          const ws = wb.Sheets[wb.SheetNames[0]];
+          data = XLSX.utils.sheet_to_json(ws, { header: 1, raw: true, defval: '' });
+        }
+        if (!data || data.length < 2) throw new Error('报表为空或仅有表头');
+        processData(data, file.name);
+      } catch (err) {
+        alert('读取失败：' + err.message);
+      }
+    };
+    if (ext === 'csv' || ext === 'txt') reader.readAsArrayBuffer(file);
+    else reader.readAsArrayBuffer(file);
+  }
+
+  // ================= 数据处理 =================
+  function processData(data, filename) {
+    const headers = data[0].map((h, i) => ({ name: String(h ?? '').trim() || ('列' + (i+1)), idx: i }));
+    const rows = data.slice(1);
+
+    // 识别时间列
+    let timeIdx = -1;
+    headers.forEach(h => {
+      if (timeIdx >= 0) return;
+      if (/time|时间|日期|date|timestamp|日期时间/i.test(h.name)) timeIdx = h.idx;
+    });
+    if (timeIdx < 0) {
+      // 找不到则选第一个能被解析为时间的列
+      for (let c = 0; c < headers.length; c++) {
+        let ok = 0;
+        for (let r = 0; r < Math.min(20, rows.length); r++) {
+          if (parseTimeVal(rows[r] ? rows[r][c] : null)) ok++;
+        }
+        if (ok >= Math.min(10, rows.length)) { timeIdx = c; break; }
+      }
+    }
+
+    // 识别 Byte 列：
+    // 组合列 "Byte XX"（两个十六进制位，如 Byte01 / Byte 01 / Byte 0/1 / Byte AB）= 一个 16-bit 故障字
+    // 单个字节列 "Byte X"（一个十六进制位）= 8-bit 字节，按偶低奇高配对
+    const byteCols = [];
+    const wordCols = [];
+    headers.forEach(h => {
+      const m2 = h.name.match(/byte\s*([0-9a-f])\s*[\/\s\-]?\s*([0-9a-f])/i);
+      if (m2) {
+        const low = parseInt(m2[1], 16);
+        const high = parseInt(m2[2], 16);
+        if (high === low + 1) {
+          wordCols.push({ idx: h.idx, wordIdx: Math.floor(low / 2), lowByte: low, highByte: high, name: h.name });
+          return;
+        }
+      }
+      const m1 = h.name.match(/byte\s*([0-9a-f])/i);
+      if (m1) byteCols.push({ idx: h.idx, num: parseInt(m1[1], 16), name: h.name });
+    });
+    byteCols.sort((a, b) => a.num - b.num);
+    wordCols.sort((a, b) => a.wordIdx - b.wordIdx);
+
+    // 识别参数列（非时间、非 Byte、数值型）
+    const paramCols = [];
+    headers.forEach(h => {
+      if (h.idx === timeIdx) return;
+      if (byteCols.some(b => b.idx === h.idx)) return;
+      if (isNumericColumn(h.idx, rows)) paramCols.push({ idx: h.idx, name: h.name });
+    });
+
+    const newReport = { headers, rows, timeIdx, byteCols, wordCols, paramCols, filename, timeValues: [] };
+    if (timeIdx >= 0) newReport.timeValues = rows.map(r => parseTimeVal(r[timeIdx]));
+
+    // 最多 3 个报表
+    if (reports.length >= 3) { alert('最多支持添加 3 个报表，请先移除或替换。'); return; }
+
+    reports.push(newReport);
+    report = newReport;
+
+    // 添加后检测各报表表头一致性
+    const hdr = checkHeadersConsistency();
+
+    renderReportSelector();
+    renderDataTab();
+    renderWaveTab();
+    renderFaultTab();
+    switchTab('data');
+
+    let status = '<span class="muted">已加载 <b>' + reports.length + '/3</b> 个报表';
+    if (reports.length > 1) {
+      status += hdr.consistent
+        ? ' · <span style="color:#16a34a;">✓ 表头一致</span>'
+        : ' · <span style="color:#dc2626;">⚠ 表头不一致</span>';
+    }
+    status += '</span>';
+    $('#report-status').innerHTML = status;
+
+    if (!hdr.consistent && hdr.diffs.length) {
+      alert('⚠ 各报表表头不一致（与第 1 个报表对比）：\n\n' + hdr.diffs.slice(0, 10).join('\n') + (hdr.diffs.length > 10 ? '\n…' : ''));
+    }
+  }
+
+  function checkHeadersConsistency() {
+    if (reports.length <= 1) return { consistent: true, diffs: [] };
+    const base = reports[0].headers.map(h => h.name);
+    const diffs = [];
+    for (let i = 1; i < reports.length; i++) {
+      const names = reports[i].headers.map(h => h.name);
+      if (names.length !== base.length) diffs.push('报表 ' + (i + 1) + ' 列数不同：' + names.length + ' vs ' + base.length);
+      const max = Math.max(names.length, base.length);
+      for (let c = 0; c < max; c++) {
+        if (names[c] !== base[c]) diffs.push('报表 ' + (i + 1) + ' 第 ' + (c + 1) + ' 列：[' + (base[c] || '—') + '] → [' + (names[c] || '—') + ']');
+      }
+    }
+    return { consistent: diffs.length === 0, diffs };
+  }
+
+  function renderReportSelector() {
+    const sel = $('#report-select');
+    sel.innerHTML = '';
+    reports.forEach((r, i) => {
+      const o = document.createElement('option');
+      o.value = i; o.textContent = (i + 1) + '. ' + r.filename;
+      if (r === report) o.selected = true;
+      sel.appendChild(o);
+    });
+  }
+
+  function isNumericColumn(colIdx, rows) {
+    let num = 0, tot = 0;
+    for (let r = 0; r < Math.min(50, rows.length); r++) {
+      const v = rows[r] ? rows[r][colIdx] : null;
+      if (v == null || v === '') continue;
+      tot++;
+      if (typeof v === 'number') num++;
+      else if (!isNaN(parseFloat(String(v).replace(/,/g, '')))) num++;
+    }
+    return tot > 0 && num / tot > 0.8;
+  }
+
+  function toNum(v) {
+    if (v == null || v === '') return NaN;
+    if (typeof v === 'number') return v;
+    return parseFloat(String(v).replace(/,/g, ''));
+  }
+
+  // 解析 Byte 值：Byte 全部为十六进制；数字单元格按原值，字符串按十六进制（支持 0x80 或 80）
+  function parseByteVal(v) {
+    if (v == null || v === '') return NaN;
+    if (typeof v === 'number') return v;
+    let s = String(v).trim().replace(/^0x/i, '');
+    if (!/^[0-9a-f]+$/i.test(s)) return NaN;
+    return parseInt(s, 16);
+  }
+
+  // 某列是否属于 Byte 故障字列（组合列或单个字节列）
+  function isByteCol(idx) {
+    return report.byteCols.some(b => b.idx === idx) || (report.wordCols || []).some(c => c.idx === idx);
+  }
+
+  // ================= 数据 tab 渲染 =================
+  function renderDataTab() {
+    $('#data-summary').classList.remove('hidden');
+    const { headers, rows, timeIdx, byteCols, wordCols, paramCols } = report;
+
+    // banner
+    const t0 = report.timeValues.find(t => t);
+    const t1 = [...report.timeValues].reverse().find(t => t);
+    let banner = '共 <b>' + rows.length + '</b> 行数据，<b>' + headers.length + '</b> 列；';
+    banner += '时间列：<b>' + (timeIdx >= 0 ? esc(headers[timeIdx].name) : '未识别') + '</b>；';
+    banner += 'Byte 故障字列：<b>' + (byteCols.length + wordCols.length) + '</b> 个；';
+    banner += '可绘制参数：<b>' + paramCols.length + '</b> 个。';
+    $('#data-banner').innerHTML = banner;
+
+    // 时间列下拉
+    const sel = $('#time-col');
+    sel.innerHTML = '';
+    headers.forEach(h => {
+      const o = document.createElement('option');
+      o.value = h.idx; o.textContent = h.name;
+      if (h.idx === timeIdx) o.selected = true;
+      sel.appendChild(o);
+    });
+    $('#time-range').textContent = (t0 && t1) ? '时间范围：' + fmtTime(t0) + ' ~ ' + fmtTime(t1) : '';
+
+    // 列类型标签
+    const tags = $('#col-tags');
+    tags.innerHTML = '';
+    headers.forEach(h => {
+      const t = document.createElement('span');
+      if (h.idx === timeIdx) { t.className = 'tag time'; t.textContent = '时间'; }
+      else if (isByteCol(h.idx)) { t.className = 'tag byte'; t.textContent = 'Byte'; }
+      else if (paramCols.some(p => p.idx === h.idx)) { t.className = 'tag param'; t.textContent = '参数'; }
+      else { t.className = 'tag'; t.textContent = '—'; }
+      tags.appendChild(t);
+      tags.appendChild(document.createTextNode(' ' + h.name + '  '));
+    });
+
+    // 预览表格
+    renderPreview();
+  }
+
+  function renderPreview() {
+    const { headers, rows, timeIdx } = report;
+    const wrap = $('#preview-wrap');
+    const n = Math.min(1450, rows.length);
+    let html = '<table class="preview"><thead><tr>';
+    headers.forEach(h => {
+      let cls = '';
+      if (h.idx === timeIdx) cls = 'col-time';
+      else if (isByteCol(h.idx)) cls = 'col-byte';
+      html += '<th class="' + cls + '">' + esc(h.name) + '</th>';
+    });
+    html += '</tr></thead><tbody>';
+    for (let r = 0; r < n; r++) {
+      html += '<tr>';
+      headers.forEach(h => {
+        let v = rows[r] ? rows[r][h.idx] : '';
+        let cls = '';
+        if (h.idx === timeIdx) { const d = report.timeValues[r]; v = d ? fmtTime(d) : esc(v); cls = 'col-time'; }
+        else v = esc(v);
+        html += '<td class="' + cls + '">' + v + '</td>';
+      });
+      html += '</tr>';
+    }
+    html += '</tbody></table>';
+    wrap.innerHTML = html;
+  }
+
+  function fmtTime(d) {
+    if (!d) return '';
+    if (!(d instanceof Date)) return String(d);
+    const p = n => String(n).padStart(2, '0');
+    return d.getFullYear() + '-' + p(d.getMonth()+1) + '-' + p(d.getDate()) + ' ' + p(d.getHours()) + ':' + p(d.getMinutes()) + ':' + p(d.getSeconds());
+  }
+
+  // ================= 波形 tab 渲染 =================
+  function renderWaveTab() {
+    if (!report) { $('#wave-banner').textContent = '请先在上方「数据」中加载报表。'; return; }
+    if (report.timeIdx < 0) { $('#wave-banner').textContent = '未能识别时间列，请在上方「数据」中手动指定。'; return; }
+    $('#wave-banner').classList.add('hidden');
+    $('#wave-controls').classList.remove('hidden');
+
+    const list = $('#param-list');
+    list.innerHTML = '';
+    report.paramCols.forEach(p => {
+      const item = document.createElement('div');
+      item.className = 'param-item';
+      item.dataset.name = p.name;
+      item.innerHTML =
+        '<input type="checkbox" value="' + p.idx + '">' +
+        '<span class="param-name" title="' + esc(p.name) + '">' + esc(p.name) + '</span>' +
+        '<select class="param-axis" title="选择 Y 轴">' +
+          '<option value="1">轴1</option><option value="2">轴2</option><option value="3">轴3</option><option value="4">轴4</option>' +
+        '</select>';
+      list.appendChild(item);
+    });
+
+    // 三相不平衡度：R/S/T 相下拉按参数名包含完整 "R/U/A"、"S/V/B"、"T/W/C" 子串过滤（字母和斜杠需同时存在）
+    const ubPhases = [
+      ['ub-phase-r', 'R', 'r/u/a'],
+      ['ub-phase-s', 'S', 's/v/b'],
+      ['ub-phase-t', 'T', 't/w/c']
+    ];
+    ubPhases.forEach(([selId, label, pattern]) => {
+      const sel = $('#' + selId);
+      const prev = sel.value;
+      const needle = pattern.toLowerCase();
+      sel.innerHTML = '<option value="">— 选择 ' + label + ' 相 —</option>' +
+        report.paramCols
+          .filter(p => p.name.toLowerCase().includes(needle))
+          .map(p => '<option value="' + esc(p.name) + '">' + esc(p.name) + '</option>')
+          .join('');
+      sel.value = prev;
+    });
+    $('#unbalance-card').classList.remove('hidden');
+    renderCorrOptions();
+  }
+
+  function plotWave() {
+    const checked = $$('#param-list input:checked');
+    if (!checked.length) { alert('请至少选择一个参数'); return; }
+
+    // 每个选中参数：{ name, axisNum }
+    const sel = checked.map(c => {
+      const idx = parseInt(c.value, 10);
+      const item = c.closest('.param-item');
+      const axisSel = item ? item.querySelector('.param-axis') : null;
+      const axisNum = axisSel ? (parseInt(axisSel.value, 10) || 1) : 1;
+      return { name: report.headers[idx].name, axisNum };
+    });
+
+    // 收集所有报表中该参数的数据点，按时间排序
+    const traces = sel.map(s => {
+      let pts = [];
+      reports.forEach(r => {
+        const colIdx = r.headers.findIndex(h => h.name === s.name);
+        if (colIdx < 0) return;
+        r.rows.forEach((row, i) => {
+          const t = r.timeValues[i];
+          if (!t) return;
+          pts.push({ t, v: toNum(row[colIdx]) });
+        });
+      });
+      pts.sort((a, b) => a.t - b.t);
+
+      // 下采样
+      const MAXP = 30000;
+      const stride = Math.max(1, Math.ceil(pts.length / MAXP));
+      const x = [], y = [];
+      for (let i = 0; i < pts.length; i += stride) { x.push(pts[i].t); y.push(pts[i].v); }
+
+      return {
+        x, y, type: 'scatter', mode: 'lines',
+        name: s.name,
+        yaxis: 'y' + (s.axisNum === 1 ? '' : s.axisNum),
+        hovertemplate: '%{x|%Y-%m-%d %H:%M:%S}<br>' + esc(s.name) + ': %{y:.3f}<extra></extra>',
+        showlegend: true,   // 单曲线时也显示图例
+        _statsData: pts.map(p => p.v)   // 全量原始数据，用于图例统计（未下采样）
+      };
+    });
+
+    // 构建最多 4 个 Y 轴
+    const AXIS_COLORS = { 1: '#2563eb', 2: '#16a34a', 3: '#dc2626', 4: '#d97706' };
+    const axisDefs = [
+      { key: 'yaxis',  side: 'left' },
+      { key: 'yaxis2', side: 'right', over: 'y' },
+      { key: 'yaxis3', side: 'left',  over: 'y' },
+      { key: 'yaxis4', side: 'right', over: 'y2' }
+    ];
+    const usedAxes = new Set(sel.map(s => s.axisNum));
+
+    const layout = {
+      margin: { l: 220, r: 70, t: 20, b: 50 },
+      barmode: 'overlay',
+      xaxis: { title: '时间', type: 'date', gridcolor: '#f1f5f9' },
+      legend: { orientation: 'h', y: 1.12 },
+      hovermode: 'x unified'
+    };
+    axisDefs.forEach((def, i) => {
+      const num = i + 1;
+      if (!usedAxes.has(num)) return;
+      const unit = $('#axis-unit-' + num).value.trim() || ('轴' + num);
+      const axis = {
+        title: unit, color: AXIS_COLORS[num],
+        gridcolor: '#eef2f7', zerolinecolor: '#e2e8f0',
+        domain: [0.35, 1]   // 始终预留底部事件时间轴，保证有无事件时图表尺寸一致
+      };
+      if (def.over) { axis.overlaying = def.over; axis.side = def.side; }
+      layout[def.key] = axis;
+    });
+
+    // 底部事件时间轴（系统状态 + 故障位）：固定区域，无论是否选择事件都保留
+    const evt = buildEventTraces();
+    layout.yaxis5 = {
+      title: '', domain: [0, 0.20], anchor: 'x',
+      tickmode: 'array', tickvals: evt.labels.map((_, i) => i), ticktext: evt.labels,
+      gridcolor: '#eef2f7', tickfont: { size: 10 }, autorange: 'reversed'
+    };
+    traces.push(...evt.traces);
+
+    $('#wave-stats').classList.add('hidden');
+    Plotly.purge('wave-plot');
+    Plotly.newPlot('wave-plot', traces, layout, { responsive: true, displaylogo: false });
+    // 双击图例：显示该曲线统计 + 隐藏其他曲线（再次双击恢复全部）
+    // 注意：此回调里的 this 是 Plotly 内部事件对象，不是图 div，须用 $('#wave-plot') 取图元素
+    $('#wave-plot').on('plotly_legenddoubleclick', function (ev) {
+      showTraceStats(ev.curveNumber);
+      toggleIsolateCurve($('#wave-plot'), ev.curveNumber);
+      return false;   // 阻止 Plotly 默认行为，改用自定义“隐藏其他曲线”
+    });
+    $('#wave-plot-card').classList.remove('hidden');
+    $('#plot-points').textContent = '共 ' + reports.length + ' 个报表 · ' + traces.length + ' 个参数' + (evt.traces.length ? ' · ' + evt.labels.length + ' 个事件' : '') + ' · ' + usedAxes.size + ' 个 Y 轴';
+  }
+
+  // ================= 三相不平衡度计算 =================
+  // 采集某个参数在全部报表中的时序点 {t: Date, v: number}
+  function collectSeries(name) {
+    const pts = [];
+    reports.forEach(r => {
+      const colIdx = r.headers.findIndex(h => h.name === name);
+      if (colIdx < 0) return;
+      r.rows.forEach((row, i) => {
+        const t = r.timeValues[i];
+        if (!t) return;
+        pts.push({ t, v: toNum(row[colIdx]) });
+      });
+    });
+    return pts;
+  }
+
+  function calcUnbalance() {
+    const selIds = { R: '#ub-phase-r', S: '#ub-phase-s', T: '#ub-phase-t' };
+    const names = ['R', 'S', 'T'].map(l => $(selIds[l]).value);
+    const missing = names.filter(n => !n);
+    if (missing.length) { $('#ub-status').textContent = '请为 R / S / T 相各选择一个参数。'; return; }
+    if (new Set(names).size < 3) { $('#ub-status').textContent = '三相参数不能重复。'; return; }
+
+    // 三相各自的时序，按时间戳对齐（取三相共同存在的时刻）
+    const maps = names.map(name => {
+      const m = new Map();
+      collectSeries(name).forEach(p => { if (Number.isFinite(p.v)) m.set(p.t.getTime(), p.v); });
+      return m;
+    });
+    const common = [];
+    maps[0].forEach((_, t) => { if (maps[1].has(t) && maps[2].has(t)) common.push(t); });
+    common.sort((a, b) => a - b);
+
+    if (!common.length) { $('#ub-status').textContent = '三相参数没有共同的时间点，无法计算。'; return; }
+
+    // 不平衡度 = 最大偏差 / 三相平均值 × 100%（GB/T 15543）
+    // 最大最小差率 = (Umax - Umin) / 三相平均值 × 100%
+    const raw = [];
+    common.forEach(t => {
+      const a = maps[0].get(t), b = maps[1].get(t), c = maps[2].get(t);
+      const avg = (a + b + c) / 3;
+      if (!Number.isFinite(avg) || avg === 0) return;
+      const mx = Math.max(a, b, c), mn = Math.min(a, b, c);
+      const dev = Math.max(Math.abs(a - avg), Math.abs(b - avg), Math.abs(c - avg));
+      raw.push({ t: new Date(t), v: dev / avg * 100, mm: (mx - mn) / avg * 100 });
+    });
+    if (!raw.length) { $('#ub-status').textContent = '三相数据均为 0 或无效，无法计算。'; return; }
+
+    // 下采样
+    const MAXP = 30000;
+    const stride = Math.max(1, Math.ceil(raw.length / MAXP));
+    const x = [], y = [], ym = [];
+    for (let i = 0; i < raw.length; i += stride) { x.push(raw[i].t); y.push(raw[i].v); ym.push(raw[i].mm); }
+
+    const showMM = $('#chk-ub-maxmin').checked;
+
+    // 统计
+    let maxU = -Infinity, sum = 0, maxMM = -Infinity;
+    raw.forEach(p => { if (p.v > maxU) maxU = p.v; sum += p.v; if (p.mm > maxMM) maxMM = p.mm; });
+    const meanU = sum / raw.length;
+
+    const traces = [{
+      x, y, type: 'scatter', mode: 'lines',
+      name: '不平衡度',
+      line: { color: '#7c3aed', width: 2 },
+      hovertemplate: '%{x|%Y-%m-%d %H:%M:%S}<br>不平衡度: %{y:.3f}%<extra></extra>'
+    }];
+    if (showMM) {
+      traces.push({
+        x, y: ym, type: 'scatter', mode: 'lines',
+        name: '最大最小差率',
+        line: { color: '#0891b2', width: 2, dash: 'dash' },
+        hovertemplate: '%{x|%Y-%m-%d %H:%M:%S}<br>最大最小差率: %{y:.3f}%<extra></extra>'
+      });
+    }
+
+    Plotly.purge('unbalance-plot');
+    Plotly.newPlot('unbalance-plot', traces, {
+      margin: { l: 60, r: 20, t: 10, b: 40 },
+      xaxis: { title: '时间', type: 'date', gridcolor: '#f1f5f9' },
+      yaxis: { title: '不平衡度（%）', color: '#7c3aed', gridcolor: '#eef2f7', zerolinecolor: '#e2e8f0' },
+      legend: { orientation: 'h', y: 1.12 },
+      hovermode: 'x unified',
+      shapes: [{ type: 'line', xref: 'paper', x0: 0, x1: 1, y0: 2, y1: 2, line: { color: '#dc2626', width: 1, dash: 'dot' } }],
+      annotations: [{ xref: 'paper', x: 1, y: 2, xanchor: 'right', yanchor: 'bottom', text: '2% 参考', showarrow: false, font: { size: 10, color: '#dc2626' } }]
+    }, { responsive: true, displaylogo: false });
+
+    let status = names[0] + ' / ' + names[1] + ' / ' + names[2] + ' · 共 ' + raw.length + ' 个时间点 · 最大不平衡度 ' + maxU.toFixed(3) + '% · 平均 ' + meanU.toFixed(3) + '%';
+    if (showMM) status += ' · 最大最小差率 ' + maxMM.toFixed(3) + '%';
+    $('#ub-status').textContent = status;
+  }
+
+  // ================= 相关性分析 =================
+  // 可选参数池：与不平衡度一致（参数名含完整 R/U/A · S/V/B · T/W/C），再附加各参数的 Δ 值（相邻时间点差值）
+  let corrOptions = [];
+
+  function ubParamPool() {
+    const pool = [];
+    report.paramCols.forEach(p => {
+      const n = p.name.toLowerCase();
+      if (n.includes('r/u/a') || n.includes('s/v/b') || n.includes('t/w/c')) pool.push(p.name);
+    });
+    return pool;
+  }
+
+  // 相邻时间点的差值：ΔX(t_i) = X(t_i) - X(t_{i-1})（按报表分别计算，前一个时间点无差值则跳过）
+  function collectDelta(name) {
+    const pts = [];
+    reports.forEach(r => {
+      const colIdx = r.headers.findIndex(h => h.name === name);
+      if (colIdx < 0) return;
+      let prevV = null;
+      r.rows.forEach((row, i) => {
+        const t = r.timeValues[i];
+        if (!t) return;
+        const v = toNum(row[colIdx]);
+        if (prevV !== null && Number.isFinite(v)) pts.push({ t, v: v - prevV });
+        prevV = v;
+      });
+    });
+    return pts;
+  }
+
+  function seriesFor(opt) {
+    if (opt.charAt(0) === 'Δ') return collectDelta(opt.slice(1));
+    return collectSeries(opt);
+  }
+
+  function renderCorrOptions() {
+    const base = ubParamPool();
+    corrOptions = [];
+    base.forEach(name => { corrOptions.push(name); corrOptions.push('Δ' + name); });
+
+    const p1 = $('#corr-param1'), p2 = $('#corr-param2');
+    const prev1 = p1.value, prev2 = p2.value;
+    const optsHtml = corrOptions.map(o => '<option value="' + esc(o) + '">' + esc(o) + '</option>').join('');
+    p1.innerHTML = '<option value="">— 选择参数 —</option>' + optsHtml;
+    p2.innerHTML = '<option value="">— 选择参数 —</option>' + optsHtml;
+    if (corrOptions.includes(prev1)) p1.value = prev1;
+    if (corrOptions.includes(prev2)) p2.value = prev2;
+    // 若此前两个参数类型不一致（Δ/非 Δ），清空参数 2 避免误导
+    const t1 = prev1 && prev1.charAt(0) === 'Δ', t2 = prev2 && prev2.charAt(0) === 'Δ';
+    if (prev1 && prev2 && t1 !== t2) p2.value = '';
+    $('#corr-result').textContent = '';
+    $('#corr-card').classList.remove('hidden');
+  }
+
+  // 当一方改变时，把另一方限制为同一类型（Δ 只能配 Δ，非 Δ 只能配非 Δ）
+  function syncCorrSelect(changedId, otherId) {
+    const src = $('#' + changedId), dst = $('#' + otherId);
+    if (!src || !dst) return;
+    const v = src.value;
+    const prev = dst.value;
+    let allowed = corrOptions;
+    if (v !== '') {
+      const wantDelta = v.charAt(0) === 'Δ';
+      allowed = corrOptions.filter(o => wantDelta ? (o.charAt(0) === 'Δ') : (o.charAt(0) !== 'Δ'));
+    }
+    dst.innerHTML = '<option value="">— 选择参数 —</option>' +
+      allowed.map(o => '<option value="' + esc(o) + '">' + esc(o) + '</option>').join('');
+    if (allowed.includes(prev)) dst.value = prev; else dst.value = '';
+  }
+
+  function calcCorr() {
+    const p1 = $('#corr-param1').value, p2 = $('#corr-param2').value;
+    const out = $('#corr-result');
+    if (!p1 || !p2) { out.textContent = '请选择两个参数。'; return; }
+    const d1 = p1.charAt(0) === 'Δ', d2 = p2.charAt(0) === 'Δ';
+    if (d1 !== d2) { out.textContent = 'Δ 值只能与 Δ 值计算相关性。'; return; }
+    if (p1 === p2) { out.textContent = '两个参数不能相同。'; return; }
+
+    // 按时间戳对齐两个序列，取共同时间点
+    const m1 = new Map(), m2 = new Map();
+    seriesFor(p1).forEach(p => { if (Number.isFinite(p.v)) m1.set(p.t.getTime(), p.v); });
+    seriesFor(p2).forEach(p => { if (Number.isFinite(p.v)) m2.set(p.t.getTime(), p.v); });
+    const common = [];
+    m1.forEach((_, t) => { if (m2.has(t)) common.push(t); });
+    common.sort((a, b) => a - b);
+
+    if (common.length < 3) { out.textContent = '两个参数共同的时间点不足 3 个，无法计算相关性。'; return; }
+
+    // 皮尔逊相关系数 r = Σ(x-mean)(y-mean) / √(Σ(x-mean)²·Σ(y-mean)²)；回归线斜率 = cov / var(x)
+    let n = 0, sx = 0, sy = 0, sxx = 0, syy = 0, sxy = 0;
+    common.forEach(t => {
+      const x = m1.get(t), y = m2.get(t);
+      sx += x; sy += y; sxx += x * x; syy += y * y; sxy += x * y; n++;
+    });
+    const varX = sxx - sx * sx / n;
+    const varY = syy - sy * sy / n;
+    if (varX <= 0 || varY <= 0) { out.textContent = '其中一个参数为常数（方差为 0），无法计算相关性。'; return; }
+    const r = (sxy - sx * sy / n) / Math.sqrt(varX * varY);
+    const slope = (sxy - sx * sy / n) / varX;
+    const intercept = (sy - slope * sx) / n;
+
+    // 下采样散点 + 拟合线
+    const MAXP = 20000;
+    const stride = Math.max(1, Math.ceil(common.length / MAXP));
+    const xs = [], ys = [];
+    for (let i = 0; i < common.length; i += stride) { xs.push(m1.get(common[i])); ys.push(m2.get(common[i])); }
+    let xmin = Infinity, xmax = -Infinity;
+    xs.forEach(x => { if (x < xmin) xmin = x; if (x > xmax) xmax = x; });
+    const fitX = [xmin, xmax], fitY = [slope * xmin + intercept, slope * xmax + intercept];
+
+    Plotly.purge('corr-plot');
+    Plotly.newPlot('corr-plot', [
+      {
+        x: xs, y: ys, type: 'scatter', mode: 'markers',
+        name: '数据点', marker: { size: 4, color: '#2563eb', opacity: 0.55 },
+        hovertemplate: esc(p1) + ': %{x:.4g}<br>' + esc(p2) + ': %{y:.4g}<extra></extra>'
+      },
+      {
+        x: fitX, y: fitY, type: 'scatter', mode: 'lines',
+        name: '拟合线', line: { color: '#dc2626', width: 1.5, dash: 'dash' }, hoverinfo: 'skip'
+      }
+    ], {
+      margin: { l: 60, r: 20, t: 10, b: 40 },
+      xaxis: { title: esc(p1), gridcolor: '#f1f5f9' },
+      yaxis: { title: esc(p2), gridcolor: '#eef2f7', zerolinecolor: '#e2e8f0' },
+      legend: { orientation: 'h', y: 1.12 },
+      hovermode: 'closest'
+    }, { responsive: true, displaylogo: false });
+
+    const ra = Math.abs(r);
+    const strength = ra >= 0.8 ? '强相关' : ra >= 0.5 ? '中等相关' : ra >= 0.3 ? '弱相关' : '几乎无关';
+    out.textContent = 'r = ' + r.toFixed(4) + '（' + strength + '，' + (r >= 0 ? '正' : '负') + '相关）· R² = ' + (r * r).toFixed(4) + ' · 共同时间点 ' + n + ' 个';
+  }
+
+  // ================= 双击图例显示曲线统计 =================
+  function percentile(sorted, p) {
+    const idx = p * (sorted.length - 1);
+    const lo = Math.floor(idx), hi = Math.ceil(idx);
+    const w = idx - lo;
+    return sorted[lo] * (1 - w) + sorted[hi] * w;
+  }
+
+  function fmtStat(v) {
+    if (!Number.isFinite(v)) return '—';
+    const a = Math.abs(v);
+    if (a !== 0 && (a >= 1e6 || a < 1e-4)) return v.toExponential(3);
+    return String(parseFloat(v.toPrecision(7)));
+  }
+
+  function showTraceStats(idx) {
+    const gd = $('#wave-plot');
+    const trace = gd && gd.data && gd.data[idx];
+    if (!trace || !trace._statsData) return;
+
+    const vals = trace._statsData.filter(Number.isFinite);
+    if (!vals.length) return;
+    vals.sort((a, b) => a - b);
+
+    const n = vals.length;
+    const mean = vals.reduce((s, v) => s + v, 0) / n;
+    const variance = n > 1 ? vals.reduce((s, v) => s + (v - mean) * (v - mean), 0) / (n - 1) : 0;
+    const q1 = percentile(vals, 0.25);
+    const q3 = percentile(vals, 0.75);
+
+    // 单位取对应 Y 轴输入框
+    const axisNum = (trace.yaxis && trace.yaxis !== 'y') ? parseInt(trace.yaxis.slice(1), 10) : 1;
+    const unit = ($('#axis-unit-' + axisNum).value || '').trim();
+
+    $('#stats-title').textContent = trace.name + (unit ? '（' + unit + '）' : '');
+    $('#stats-max').textContent = fmtStat(vals[n - 1]);
+    $('#stats-min').textContent = fmtStat(vals[0]);
+    $('#stats-mean').textContent = fmtStat(mean);
+    $('#stats-median').textContent = fmtStat(percentile(vals, 0.5));
+    $('#stats-std').textContent = fmtStat(Math.sqrt(variance));
+    $('#stats-iqr').textContent = fmtStat(q3 - q1);
+    $('#wave-stats').classList.remove('hidden');
+  }
+
+  // 双击图例：切换“仅显示该曲线”（第一次双击隐藏其余曲线，再次双击全部恢复）
+  function trVisible(tr) {
+    return tr.visible === undefined || tr.visible === true || tr.visible === 'visible';
+  }
+
+  function toggleIsolateCurve(gd, idx) {
+    if (!gd || !gd.data) return;
+    // 找出所有曲线 trace（带 _statsData 的散点），事件时间轴(y5 条形)不参与隔离
+    const curveIdx = [];
+    gd.data.forEach((tr, i) => { if (tr._statsData) curveIdx.push(i); });
+    if (curveIdx.indexOf(idx) < 0) return;
+
+    const othersVisible = curveIdx.some(i => i !== idx && trVisible(gd.data[i]));
+    const othersTarget = othersVisible ? 'legendonly' : true;
+    const vals = curveIdx.map(i => (i === idx) ? true : othersTarget);
+    Plotly.restyle(gd, { visible: vals }, curveIdx);
+  }
+
+  function buildEventTraces() {
+    if (!selectedEvents.size) return { traces: [], labels: [] };
+    const minWidth = medianTimeStep();
+    const colors = ['#2563eb','#16a34a','#dc2626','#d97706','#7c3aed','#0891b2','#db2777','#65a30d','#9333ea','#ea580c','#0d9488','#c026d3','#475569','#b45309','#059669','#3b82f6'];
+    const traces = [];
+    const labels = [];
+    let lane = 0;
+
+    if (selectedEvents.has('status')) {
+      const stateRanges = getStateRanges();
+      if (stateRanges && stateRanges.length) {
+        labels.push('系统状态');
+        stateRanges.forEach(r => {
+          const start = tMs(r.tStart);
+          const end = tMs(r.tEnd) || start;
+          const dur = Math.max(end - start, minWidth);
+          traces.push({
+            type: 'bar', orientation: 'h',
+            x: [dur], y: [lane], base: [start], width: 0.45,
+            marker: { color: STATE_COLORS[(r.state >= 0 && r.state < STATE_COLORS.length) ? r.state : 0] },
+            yaxis: 'y5', showlegend: false,
+            hovertemplate: r.stateName + ' · ' + fmtTime(r.tStart) + ' ~ ' + fmtTime(r.tEnd) + '<extra></extra>'
+          });
+        });
+        lane++;
+      }
+    }
+
+    const all = computeAllFaults();
+    all.forEach(entry => {
+      entry.activeBits.forEach(f => {
+        const id = entry.wordIdx + ':' + f.bit;
+        if (!selectedEvents.has(id)) return;
+        const name = f.name || ('故障字' + (entry.wordIdx + 1) + ' B' + f.bit);
+        labels.push(name);
+        f.ranges.forEach(r => {
+          const start = tMs(r.tStart);
+          const end = tMs(r.tEnd) || start;
+          const dur = Math.max(end - start, minWidth);
+          traces.push({
+            type: 'bar', orientation: 'h',
+            x: [dur], y: [lane], base: [start], width: 0.35,
+            marker: { color: colors[f.bit % colors.length] },
+            yaxis: 'y5', showlegend: false,
+            hovertemplate: name + ' · ' + fmtTime(r.tStart) + ' ~ ' + fmtTime(r.tEnd) + '<extra></extra>'
+          });
+        });
+        lane++;
+      });
+    });
+
+    return { traces, labels };
+  }
+
+  // ================= 参数模板（最多 4 个） =================
+  function loadTemplates() {
+    try {
+      paramTemplates = JSON.parse(localStorage.getItem(TEMPLATE_KEY)) || [];
+      if (!Array.isArray(paramTemplates)) paramTemplates = [];
+    } catch (e) { paramTemplates = []; }
+  }
+
+  function saveTemplates() {
+    try { localStorage.setItem(TEMPLATE_KEY, JSON.stringify(paramTemplates)); } catch (e) {}
+  }
+
+  function renderTemplates() {
+    const sel = $('#param-template');
+    sel.innerHTML = '';
+    const opt = document.createElement('option');
+    opt.value = ''; opt.textContent = '— 选择模板以应用 —';
+    sel.appendChild(opt);
+    paramTemplates.forEach(t => {
+      const o = document.createElement('option');
+      o.value = t.id; o.textContent = t.name + '（' + t.indices.length + ' 个参数）';
+      sel.appendChild(o);
+    });
+    $('#template-count').textContent = '已保存 ' + paramTemplates.length + '/4 个模板';
+    $('#btn-del-template').disabled = paramTemplates.length === 0;
+  }
+
+  function saveTemplate() {
+    const checked = $$('#param-list input:checked').map(c => parseInt(c.value, 10));
+    if (!checked.length) { alert('请先勾选要保存的参数'); return; }
+    if (paramTemplates.length >= 4) { alert('最多保存 4 个模板'); return; }
+    const name = prompt('模板名称：', '模板 ' + (paramTemplates.length + 1));
+    if (name === null) return;
+    paramTemplates.push({
+      id: 't_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5),
+      name: (name.trim() || ('模板 ' + (paramTemplates.length + 1))),
+      indices: checked
+    });
+    saveTemplates();
+    renderTemplates();
+  }
+
+  function applyTemplate(id) {
+    const t = paramTemplates.find(x => x.id === id);
+    if (!t) return;
+    $$('#param-list input').forEach(c => {
+      c.checked = t.indices.includes(parseInt(c.value, 10));
+    });
+  }
+
+  function deleteTemplate() {
+    const id = $('#param-template').value;
+    if (!id) return;
+    if (!confirm('删除该模板？')) return;
+    paramTemplates = paramTemplates.filter(t => t.id !== id);
+    saveTemplates();
+    renderTemplates();
+    $('#param-template').value = '';
+  }
+
+  // ================= 导出 CSV（前 5 列 + 所选参数） =================
+  function csvEscape(v) {
+    let s = (v == null ? '' : String(v));
+    if (/[",\n\r]/.test(s)) s = '"' + s.replace(/"/g, '""') + '"';
+    return s;
+  }
+
+  function exportCSV() {
+    if (!report) { alert('请先加载报表'); return; }
+    const checked = $$('#param-list input:checked').map(c => parseInt(c.value, 10));
+    if (!checked.length) { alert('请先勾选要导出的参数'); return; }
+    const { headers, rows } = report;
+    // 前 5 列 + 所选参数列（去重、保持原顺序）
+    const colSet = new Set();
+    for (let i = 0; i < Math.min(5, headers.length); i++) colSet.add(i);
+    checked.forEach(idx => colSet.add(idx));
+    const cols = Array.from(colSet).sort((a, b) => a - b);
+
+    const lines = [];
+    lines.push(cols.map(c => csvEscape(headers[c].name)).join(','));
+    rows.forEach(r => {
+      lines.push(cols.map(c => csvEscape(r[c])).join(','));
+    });
+    const csv = lines.join('\r\n');
+
+    const blob = new Blob(['﻿' + csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = (report.filename.replace(/\.[^.]+$/, '') || 'report') + '_导出.csv';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  }
+
+  // ================= 故障字 tab =================
+  function renderFaultTab() {
+    if (!report) { $('#fault-banner').textContent = '加载报表后将自动识别含 Byte 字样的故障字列。'; return; }
+    if (!report.byteCols.length && !(report.wordCols || []).length) {
+      $('#fault-banner').innerHTML = '未在表头中找到含 <code>Byte</code> 字样的列，无法解析故障字。';
+      $('#fault-controls').classList.add('hidden');
+      $('#fault-summary-card').classList.add('hidden');
+      $('#fault-plot-card').classList.add('hidden');
+      return;
+    }
+    $('#fault-banner').innerHTML = '已识别 <b>' + getFaultWords().length + '</b> 个 16-bit 故障字。';
+    $('#fault-controls').classList.remove('hidden');
+    renderAllFaults();
+  }
+
+  // 将 Byte 列按「偶数=低字节、奇数=高字节」组成 16-bit 故障字
+  function getFaultWords() {
+    const words = {};
+    (report.wordCols || []).forEach(c => {
+      words[c.wordIdx] = { wordIdx: c.wordIdx, lowByte: c.lowByte, highByte: c.highByte, colIdx: c.idx, colName: c.name };
+    });
+    report.byteCols.forEach(c => {
+      const wi = Math.floor(c.num / 2);
+      if (!words[wi]) words[wi] = { wordIdx: wi, lowByte: null, highByte: null, colIdx: null };
+      if (c.num % 2 === 0) words[wi].lowByte = c.num; else words[wi].highByte = c.num;
+    });
+    return Object.keys(words).map(Number).sort((a,b)=>a-b).map(wi => words[wi]);
+  }
+
+  function getWordValue(rpt, row, w) {
+    if (w.colIdx != null) {
+      // 组合列：优先按列名在当前报表定位（跨报表表头顺序可能不同）
+      const idx = (w.colName != null) ? rpt.headers.findIndex(h => h.name === w.colName) : w.colIdx;
+      return idx >= 0 ? (parseByteVal(row[idx]) || 0) : 0;
+    }
+    const find = num => {
+      const c = rpt.byteCols.find(b => b.num === num);
+      return c ? (parseByteVal(row[c.idx]) || 0) : 0;
+    };
+    const lo = w.lowByte != null ? find(w.lowByte) : 0;
+    const hi = w.highByte != null ? find(w.highByte) : 0;
+    return ((hi & 0xff) << 8) | (lo & 0xff);
+  }
+
+  // 计算所有故障字的所有活跃位（按故障字分组）
+  function computeAllFaults() {
+    const words = getFaultWords();
+    const all = [];
+    words.forEach((w, wi) => {
+      const bitRanges = computeBitRanges(w);
+      const activeBits = [];
+      for (let b = 15; b >= 0; b--) {
+        if (bitRanges[b].length) activeBits.push({ bit: b, name: getBitName(wi, b), ranges: bitRanges[b] });
+      }
+      all.push({ wordIdx: wi, word: w, activeBits });
+    });
+    return all;
+  }
+
+  function renderAllFaults() {
+    const all = computeAllFaults();
+    const activeCount = all.reduce((s, e) => s + e.activeBits.length, 0);
+    $('#fault-word-info').textContent = '共 ' + all.length + ' 个故障字 · ' + activeCount + ' 个活跃故障位';
+    renderFaultSummary(all);
+    renderFaultPlot(all);
+  }
+
+  function getBitName(wi, bit) {
+    if (defModel && defModel.words && defModel.words[wi] && defModel.words[wi][bit]) {
+      return (defModel.words[wi][bit].name || '').trim();
+    }
+    return '';
+  }
+
+  function renderFaultSummary(all) {
+    const wrap = $('#fault-summary-wrap');
+    // 跨报表找最新时间点
+    let latest = null;
+    reports.forEach(rpt => {
+      rpt.rows.forEach((row, i) => {
+        const t = rpt.timeValues[i];
+        if (t && (!latest || t > latest.t)) latest = { rpt, row, t };
+      });
+    });
+    let html = '<table class="summary"><thead><tr><th>波形</th><th>Bit</th><th>掩码</th><th>故障名称</th><th>激活次数</th><th>首次出现</th><th>末次出现</th></tr></thead><tbody>';
+    all.forEach(entry => {
+      const w = entry.word;
+      const curVal = latest ? getWordValue(latest.rpt, latest.row, w) : 0;
+      const label = '故障字 ' + (entry.wordIdx + 1) + '（Byte' + (w.lowByte != null ? w.lowByte : '—') + '/' + (w.highByte != null ? w.highByte : '—') + '）';
+      const status = entry.activeBits.length ? '有故障' : '无故障';
+      const sc = entry.activeBits.length ? '#dc2626' : '#16a34a';
+      html += '<tr style="background:#e2e8f0;"><td colspan="7"><b>' + label + '</b> · 当前值 <code>0x' + curVal.toString(16).toUpperCase().padStart(4, '0') + '</code> · <span style="color:' + sc + ';font-weight:700;">' + status + '</span></td></tr>';
+      if (!entry.activeBits.length) {
+        html += '<tr><td colspan="7" style="color:#94a3b8;">无置位的故障位</td></tr>';
+      } else {
+        entry.activeBits.forEach(f => {
+          const id = entry.wordIdx + ':' + f.bit;
+          const first = f.ranges.length ? fmtTime(f.ranges[0].tStart) : '—';
+          const last = f.ranges.length ? fmtTime(f.ranges[f.ranges.length - 1].tEnd) : '—';
+          html += '<tr style="background:#fefce8">';
+          html += '<td><input type="checkbox" class="evt-check" data-id="' + id + '"' + (selectedEvents.has(id) ? ' checked' : '') + '></td>';
+          html += '<td><b>B' + f.bit + '</b></td>';
+          html += '<td class="kbd">0x' + (1 << f.bit).toString(16).toUpperCase().padStart(4, '0') + '</td>';
+          html += '<td>' + (f.name ? esc(f.name) : '<span class="muted">（未命名）</span>') + '</td>';
+          html += '<td>' + f.ranges.length + '</td>';
+          html += '<td>' + first + '</td>';
+          html += '<td>' + last + '</td>';
+          html += '</tr>';
+        });
+      }
+    });
+    html += '</tbody></table>';
+    wrap.innerHTML = html;
+    $('#fault-summary-card').classList.remove('hidden');
+    $('#fault-summary-hint').textContent = '';
+  }
+
+  function medianTimeStep() {
+    let ts = [];
+    reports.forEach(rpt => {
+      rpt.timeValues.forEach(t => { if (t) ts.push(t.getTime()); });
+    });
+    ts.sort((a, b) => a - b);
+    const diffs = [];
+    for (let i = 1; i < ts.length; i++) { const d = ts[i] - ts[i-1]; if (d > 0) diffs.push(d); }
+    if (!diffs.length) return 1000;
+    diffs.sort((a, b) => a - b);
+    return diffs[Math.floor(diffs.length / 2)] || 1000;
+  }
+
+  function tMs(t) {
+    if (t instanceof Date) return t.getTime();
+    if (typeof t === 'number') return t;
+    return 0;
+  }
+
+  function getSystemStatusCol() {
+    if (!report) return null;
+    return report.headers.find(h => /系统状态|system\s*status/i.test(h.name)) || null;
+  }
+
+  function getStateRanges() {
+    const col = getSystemStatusCol();
+    if (!col) return null;
+    const colName = col.name;
+    // 收集所有报表的状态点，按时间排序
+    let pts = [];
+    reports.forEach(rpt => {
+      const c = rpt.headers.find(h => h.name === colName);
+      if (!c) return;
+      rpt.rows.forEach((row, i) => {
+        const t = rpt.timeValues[i];
+        if (!t) return;
+        const raw = toNum(row[c.idx]);
+        const state = (raw == null || isNaN(raw)) ? -1 : Math.round(raw);
+        pts.push({ t, state });
+      });
+    });
+    pts.sort((a, b) => a.t - b.t);
+
+    const ranges = [];
+    let cur = null;
+    pts.forEach(p => {
+      const stateName = p.state < 0 ? '未知' : (STATE_MAP[p.state] || ('状态' + p.state));
+      if (!cur || cur.state !== p.state) {
+        if (cur) ranges.push(cur);
+        cur = { state: p.state, stateName, tStart: p.t, tEnd: p.t };
+      } else {
+        cur.tEnd = p.t;
+      }
+    });
+    if (cur) ranges.push(cur);
+    return ranges;
+  }
+
+  function renderFaultPlot(all) {
+    const colors = ['#2563eb','#16a34a','#dc2626','#d97706','#7c3aed','#0891b2','#db2777','#65a30d','#9333ea','#ea580c','#0d9488','#c026d3','#475569','#b45309','#059669','#3b82f6'];
+    const minWidth = medianTimeStep();
+    const stateRanges = getStateRanges();
+    const hasStatus = !!(stateRanges && stateRanges.length);
+    const traces = [];
+    const labels = [];
+    let lane = 0;
+    const seenStates = {};
+
+    // 系统状态（顶部一条彩色泳道）
+    if (hasStatus) {
+      labels.push('系统状态');
+      stateRanges.forEach((r) => {
+        const start = tMs(r.tStart);
+        const end = tMs(r.tEnd) || start;
+        const dur = Math.max(end - start, minWidth);
+        const cIdx = (r.state >= 0 && r.state < STATE_COLORS.length) ? r.state : 0;
+        const first = !seenStates[r.stateName];
+        seenStates[r.stateName] = true;
+        traces.push({
+          type: 'bar', orientation: 'h',
+          x: [dur], y: [lane], base: [start],
+          width: 0.9, marker: { color: STATE_COLORS[cIdx] },
+          name: r.stateName, showlegend: first,
+          legendgroup: r.stateName,
+          hovertemplate: r.stateName + ' · ' + fmtTime(r.tStart) + ' ~ ' + fmtTime(r.tEnd) + '<extra></extra>'
+        });
+      });
+      lane++;
+    }
+
+    all.forEach(entry => {
+      entry.activeBits.forEach(f => {
+        const name = f.name || ('故障字' + (entry.wordIdx + 1) + ' B' + f.bit);
+        labels.push(name);
+        f.ranges.forEach((r) => {
+          const start = tMs(r.tStart);
+          const end = tMs(r.tEnd) || start;
+          const dur = Math.max(end - start, minWidth);
+          traces.push({
+            type: 'bar', orientation: 'h',
+            x: [dur], y: [lane], base: [start],
+            width: 0.7, marker: { color: colors[f.bit % colors.length] },
+            showlegend: false,
+            hovertemplate: name + '<br>B' + f.bit + ' · ' + fmtTime(r.tStart) + ' ~ ' + fmtTime(r.tEnd) + '<extra></extra>'
+          });
+        });
+        lane++;
+      });
+    });
+    Plotly.purge('fault-plot');
+    if (!traces.length) {
+      $('#fault-plot').innerHTML = '<div class="plot-empty">无任何置位的故障 bit。</div>';
+    } else {
+      const layout = {
+        margin: { l: 240, r: 20, t: 20, b: 50 },
+        barmode: 'overlay',
+        xaxis: { type: 'date', title: '时间', gridcolor: '#f1f5f9' },
+        yaxis: {
+          autorange: 'reversed', title: '',
+          tickmode: 'array', tickvals: labels.map((_, i) => i), ticktext: labels,
+          gridcolor: '#eef2f7', tickfont: { size: 10 }
+        },
+        showlegend: hasStatus,
+        legend: { orientation: 'h', y: 1.15 },
+        height: Math.max(420, lane * 24 + 120)
+      };
+      Plotly.newPlot('fault-plot', traces, layout, { responsive: true, displaylogo: false });
+    }
+    $('#fault-plot-card').classList.remove('hidden');
+  }
+
+  // ================= 故障定义加载 =================
+  function applyDefs(models, currentModelId) {
+    defModels = models;
+    defModel = defModels.find(m => m.id === currentModelId) || defModels[0] || null;
+    const sel = $('#def-model-select');
+    sel.innerHTML = '';
+    defModels.forEach(m => { const o = document.createElement('option'); o.value = m.name; o.textContent = m.name; sel.appendChild(o); });
+    if (defModel) sel.value = defModel.name;
+    $('#def-model-label').classList.remove('hidden');
+    $('#def-model-select').classList.remove('hidden');
+    if (report && getFaultWords().length) renderAllFaults();
+  }
+
+  function loadDefFile(file) {
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      try {
+        const parsed = JSON.parse(e.target.result);
+        if (!parsed || !Array.isArray(parsed.models)) throw new Error('不是有效的故障定义文件');
+        const cid = parsed.currentModelId || parsed.models[0].id;
+        // 持久化：下次打开网页优先恢复
+        try { localStorage.setItem(DEF_STORAGE_KEY, JSON.stringify({ models: parsed.models, currentModelId: cid })); } catch (err) {}
+        applyDefs(parsed.models, cid);
+        $('#fault-banner').innerHTML += ' <b>· 已加载故障定义（' + defModels.length + ' 个型号，已保存）</b>';
+      } catch (err) { alert('故障定义加载失败：' + err.message); }
+    };
+    reader.readAsText(file);
+  }
+
+  function restoreDefaultDefs() {
+    try { localStorage.removeItem(DEF_STORAGE_KEY); } catch (e) {}
+    // 重新从内置默认配置加载
+    try {
+      const el = document.getElementById('default-def-config');
+      if (el && el.textContent.trim()) {
+        const parsed = JSON.parse(el.textContent);
+        if (parsed && Array.isArray(parsed.models) && parsed.models.length) applyDefs(parsed.models, parsed.currentModelId);
+      }
+    } catch (e) { /* ignore */ }
+    alert('已恢复内置默认故障定义');
+  }
+
+  function exportDefFile() {
+    if (!defModels || !defModels.length) { alert('当前没有故障定义可导出'); return; }
+    const cid = defModel ? defModel.id : defModels[0].id;
+    const data = JSON.stringify({ models: defModels, currentModelId: cid }, null, 2);
+    const blob = new Blob([data], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = '故障定义.json';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  }
+
+  // ================= 事件 =================
+  function switchTab(name) {
+    $$('.tab').forEach(t => t.classList.toggle('active', t.dataset.tab === name));
+    $$('.panel').forEach(p => p.classList.toggle('active', p.id === 'panel-' + name));
+    // 容器从隐藏变可见后，重排图表尺寸使其占满宽度
+    setTimeout(() => {
+      if (typeof Plotly === 'undefined') return;
+      ['wave-plot', 'fault-plot', 'unbalance-plot', 'corr-plot'].forEach(id => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        try { Plotly.Plots.resize(el); } catch (e) {}
+      });
+    }, 80);
+  }
+
+  function loadDefaultDefs() {
+    // 优先恢复上次导入的故障定义；没有则用内置默认
+    try {
+      const raw = localStorage.getItem(DEF_STORAGE_KEY);
+      if (raw) {
+        const saved = JSON.parse(raw);
+        if (saved && Array.isArray(saved.models) && saved.models.length) {
+          applyDefs(saved.models, saved.currentModelId);
+          return;
+        }
+      }
+    } catch (e) { /* ignore */ }
+    try {
+      const el = document.getElementById('default-def-config');
+      if (!el || !el.textContent.trim()) return;
+      const parsed = JSON.parse(el.textContent);
+      if (!parsed || !Array.isArray(parsed.models) || !parsed.models.length) return;
+      applyDefs(parsed.models, parsed.currentModelId);
+    } catch (e) { /* ignore */ }
+  }
+
+  function init() {
+    // 默认故障定义
+    loadDefaultDefs();
+
+    // 可折叠卡片
+    $$('.card-head[data-toggle]').forEach(h => {
+      h.addEventListener('click', () => {
+        h.classList.toggle('open');
+        $('#' + h.dataset.toggle).classList.toggle('hidden');
+      });
+    });
+
+    // tabs
+    $$('.tab').forEach(t => t.addEventListener('click', () => switchTab(t.dataset.tab)));
+
+    // 文件加载
+    $('#btn-load').addEventListener('click', () => $('#file-input').click());
+    $('#file-input').addEventListener('change', (e) => { if (e.target.files[0]) loadFile(e.target.files[0]); e.target.value=''; });
+    const dz = $('#dropzone');
+    dz.addEventListener('click', () => $('#file-input').click());
+    dz.addEventListener('dragover', (e) => { e.preventDefault(); dz.classList.add('dragover'); });
+    dz.addEventListener('dragleave', () => dz.classList.remove('dragover'));
+    dz.addEventListener('drop', (e) => { e.preventDefault(); dz.classList.remove('dragover'); if (e.dataTransfer.files[0]) loadFile(e.dataTransfer.files[0]); });
+
+    // 报表切换 / 移除
+    $('#report-select').addEventListener('change', (e) => {
+      const idx = parseInt(e.target.value, 10);
+      if (reports[idx]) {
+        report = reports[idx];
+        renderDataTab();
+        renderWaveTab();
+        renderFaultTab();
+      }
+    });
+    $('#btn-remove-report').addEventListener('click', () => {
+      const idx = reports.indexOf(report);
+      if (idx < 0) { alert('当前没有可移除的报表'); return; }
+      if (!confirm('移除报表「' + report.filename + '」？')) return;
+      reports.splice(idx, 1);
+      report = reports.length ? reports[Math.min(idx, reports.length - 1)] : null;
+      renderReportSelector();
+      if (report) { renderDataTab(); renderWaveTab(); renderFaultTab(); }
+      else {
+        $('#report-status').innerHTML = '<span class="muted">未加载报表</span>';
+        $('#data-summary').classList.add('hidden');
+        $('#wave-controls').classList.add('hidden');
+        $('#wave-plot-card').classList.add('hidden');
+        $('#unbalance-card').classList.add('hidden');
+        $('#corr-card').classList.add('hidden');
+        $('#fault-controls').classList.add('hidden');
+        $('#fault-summary-card').classList.add('hidden');
+        $('#fault-plot-card').classList.add('hidden');
+        $('#fault-banner').textContent = '加载报表后将自动识别含 Byte 字样的故障字列。';
+      }
+    });
+
+    // 时间列切换
+    $('#time-col').addEventListener('change', (e) => {
+      if (!report) return;
+      report.timeIdx = parseInt(e.target.value, 10);
+      report.timeValues = report.rows.map(r => parseTimeVal(r[report.timeIdx]));
+      renderPreview();
+      renderWaveTab();
+      renderFaultTab();
+    });
+
+    // 波形
+    $('#btn-sel-all').addEventListener('click', () => $$('#param-list input').forEach(c => c.checked = true));
+    $('#btn-sel-none').addEventListener('click', () => $$('#param-list input').forEach(c => c.checked = false));
+    $('#btn-plot').addEventListener('click', plotWave);
+    $('#btn-export-csv').addEventListener('click', exportCSV);
+    $('#stats-close').addEventListener('click', () => $('#wave-stats').classList.add('hidden'));
+    $('#btn-calc-unbalance').addEventListener('click', calcUnbalance);
+    // 勾选/取消最大最小差率后，若已有图则立即重绘
+    $('#chk-ub-maxmin').addEventListener('change', () => {
+      const gd = $('#unbalance-plot');
+      if (gd && gd.data && gd.data.length) calcUnbalance();
+    });
+
+    // 相关性分析
+    $('#corr-param1').addEventListener('change', () => syncCorrSelect('corr-param1', 'corr-param2'));
+    $('#corr-param2').addEventListener('change', () => syncCorrSelect('corr-param2', 'corr-param1'));
+    $('#btn-calc-corr').addEventListener('click', calcCorr);
+
+    // 参数搜索过滤
+    $('#param-search').addEventListener('input', (e) => {
+      const q = e.target.value.trim().toLowerCase();
+      $$('#param-list .param-item').forEach(item => {
+        item.style.display = (!q || (item.dataset.name || '').toLowerCase().includes(q)) ? '' : 'none';
+      });
+    });
+
+    // 参数模板
+    loadTemplates();
+    renderTemplates();
+    $('#param-template').addEventListener('change', (e) => { if (e.target.value) applyTemplate(e.target.value); });
+    $('#btn-save-template').addEventListener('click', saveTemplate);
+    $('#btn-del-template').addEventListener('click', deleteTemplate);
+
+    // 故障定义
+    // 故障定义下拉菜单
+    $('#btn-def-menu').addEventListener('click', (e) => {
+      e.stopPropagation();
+      $('#def-menu').classList.toggle('hidden');
+    });
+    document.addEventListener('click', (e) => {
+      if (!e.target.closest('.menu-wrap')) $('#def-menu').classList.add('hidden');
+    });
+    $$('#def-menu .menu-item').forEach(item => {
+      item.addEventListener('click', () => $('#def-menu').classList.add('hidden'));
+    });
+
+    $('#btn-load-def').addEventListener('click', () => $('#def-input').click());
+    $('#def-input').addEventListener('change', (e) => { if (e.target.files[0]) loadDefFile(e.target.files[0]); e.target.value=''; });
+    $('#btn-restore-def').addEventListener('click', restoreDefaultDefs);
+    $('#btn-export-def').addEventListener('click', exportDefFile);
+    $('#def-model-select').addEventListener('change', (e) => {
+      defModel = defModels.find(m => m.name === e.target.value) || null;
+      if (report && getFaultWords().length) renderAllFaults();
+    });
+
+    // 事件勾选（显示在波形下方）
+    $('#fault-summary-wrap').addEventListener('change', (e) => {
+      if (e.target.classList.contains('evt-check')) {
+        const id = e.target.dataset.id;
+        if (e.target.checked) selectedEvents.add(id); else selectedEvents.delete(id);
+      }
+    });
+    $('#chk-sys-status').addEventListener('change', (e) => {
+      if (e.target.checked) selectedEvents.add('status'); else selectedEvents.delete('status');
+    });
+  }
+
+  function computeBitRanges(w) {
+    // 收集所有报表的 (时间, 故障字值) 点，按时间排序
+    let pts = [];
+    reports.forEach(rpt => {
+      rpt.rows.forEach((row, i) => {
+        const t = rpt.timeValues[i];
+        if (!t) return;
+        pts.push({ t, v: getWordValue(rpt, row, w) });
+      });
+    });
+    pts.sort((a, b) => a.t - b.t);
+
+    const bitRanges = []; for (let b=0;b<16;b++) bitRanges.push([]);
+    pts.forEach((p, i) => {
+      for (let b=0;b<16;b++) {
+        if (p.v & (1<<b)) {
+          const last = bitRanges[b][bitRanges[b].length-1];
+          if (last && last.ptIdx === i-1) { last.ptIdx = i; last.tEnd = p.t; }
+          else bitRanges[b].push({ ptIdx:i, tStart:p.t, tEnd:p.t });
+        }
+      }
+    });
+    return bitRanges;
+  }
+
+  document.addEventListener('DOMContentLoaded', init);
+})();
+</script>
+</body>
+</html>
